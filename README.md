@@ -19,7 +19,16 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push events to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
-## Durable handlers
+## New in 0.13.0
+
+Install the durable handlers from the marketplace with Emergent 0.14.0 or
+later. Earlier engines read the frozen 0.11.0 catalog.
+
+```bash
+emergent marketplace install join-handler timer-handler once-handler
+```
+
+### Durable handlers
 
 Use [`timer-handler`](primitives/timer-handler/) to detect a stalled worker,
 [`join-handler`](primitives/join-handler/) to wait for a declared set of
@@ -46,7 +55,14 @@ Watch for `shard.silent`, `stage.closed`, `stage.first` and
 `stage.join-timed-out`. Press Ctrl+C to stop the engine. Each run uses a
 fresh run ID unless you set `DEMO_RUN`.
 
-## New in 0.12.0: jev-handler
+### Pass command flags to exec-source
+
+In 0.13.0, `exec-source --command df --args "-h"` passes `-h` directly to
+`df`. The attached form `--args=-h` works across versions. See the
+[exec-source examples](primitives/exec-source/) for shell commands and
+periodic runs.
+
+## Judgment with jev-handler
 
 `jev-handler` makes a judgment a pipeline step. It asks [TypeSafe System One](https://docs.typesafe.ai) (Jev) a fixed set of typed questions about each event (yes/no, pick one, score on a rubric) and publishes the answers with calibrated confidence. The handler makes no decision itself: `exec-handler` routers running `jq` selectors turn confidence into behavior, so a threshold is a config edit.
 
@@ -98,10 +114,9 @@ The [`topology-viewer`](primitives/topology-viewer/) sink draws the running topo
 Install via the Emergent marketplace CLI:
 
 ```bash
-emergent marketplace install http-source
-emergent marketplace install exec-handler
-emergent marketplace install exec-sink
-emergent marketplace install jev-handler
+emergent marketplace install http-source exec-source exec-handler exec-sink
+emergent marketplace install join-handler timer-handler once-handler jev-handler
+emergent marketplace install stream-runner websocket-handler sse-sink topology-viewer
 ```
 
 Or download binaries directly from [GitHub Releases](https://github.com/Govcraft/emergent-primitives/releases).
@@ -140,10 +155,10 @@ exec-source --command date --interval 5000
 
 **Arguments:**
 - `--command`, `-c`: Command to execute (required)
-- `--args`, `-a`: Command arguments
+- `--args`, `-a`: One space-separated argument string, which can start with a hyphen
 - `--interval`, `-i`: Repeat interval in milliseconds
-- `--working-dir`, `-w`: Working directory
-- `--shell`, `-s`: Shell to use (default: sh)
+- `--working-dir`, `-d`: Working directory
+- `--shell`, `-s`: Optional shell for interpreting a command line. By default the source runs the executable directly.
 - `--correlate`: Mint one correlation ID at startup and stamp it on every published message
 - `--correlation-id`: Adopt an existing `cor_<uuid_v7>` instead of minting one (env: `EMERGENT_CORRELATION_ID`)
 
@@ -816,6 +831,11 @@ smuggling them through the payload.
 
 ## Shared Code
 
+The [keyed-handler library](primitives/keyed-handler/) owns the database,
+deadlines and pending publications for the three durable handlers. It
+uses emergent-client 0.15 and Acton Reactive 10. The library has no
+marketplace entry of its own.
+
 The `exec-common` crate provides the core command execution logic shared by `exec-handler` and `exec-sink`: payload-to-stdin piping, process-group isolation and timeout termination, JSON output parsing, identity-preserving error payloads, and the `MessageEnv` envelope-to-environment mapping.
 
 Its `error_payload` is the one place the error-event merge rule lives: reserved
@@ -828,8 +848,9 @@ the same keys as `exec-handler` ones.
 
 ### Prerequisites
 
-- Rust 2024 edition
-- emergent-client SDK
+- Stable Rust with edition 2024, Clippy, rustfmt and cargo-nextest
+- A C compiler for bundled SQLite
+- Deno 2 for topology-viewer, websocket-handler and sse-sink
 
 ### Building
 
@@ -840,7 +861,15 @@ cargo build --release
 ### Testing
 
 ```bash
-cargo nextest run
+cargo nextest run --workspace
+```
+
+Run the [crash recovery test](primitives/keyed-handler/#verify-recovery)
+on Linux with Python 3 and Emergent 0.15.0.
+
+```bash
+cargo build --workspace --bins --examples
+python3 primitives/keyed-handler/examples/recovery.py
 ```
 
 ### Linting
@@ -851,7 +880,7 @@ cargo clippy --all-targets -- -D warnings
 
 ## Manifests
 
-Every primitive carries a `manifest.toml` next to its code. It is what
+Every marketplace primitive carries a `manifest.toml` next to its code. It is what
 `emergent marketplace list`, `info` and `install` read: the description, the
 message types, every flag, and the targets the release builds for. It holds no
 version and no checksums, because the release tag supplies the version and the
@@ -874,27 +903,21 @@ To see what a release will publish:
 
 ```bash
 cargo run -p xtask -- check --flags
-cargo run -p xtask -- generate --tag v0.12.0 --out dist
+cargo run -p xtask -- generate --tag v0.13.0 --out dist
 ```
 
 ## Release
 
-Releases are automated via GitHub Actions. To create a new release:
+The release workflow starts when a new version tag reaches GitHub.
+Before tagging, check that the version in `Cargo.toml` matches the planned
+release, that CI passed on the merged code and that the tag is unused.
+Create a signed tag on the tested commit. Push only that tag.
 
-1. Bump the workspace version in `Cargo.toml`
-2. Tag the commit: `git tag v0.12.0`
-3. Push the tag: `git push origin v0.12.0`
-
-The workflow will:
-- Build for Linux (x86_64, aarch64), macOS (x86_64, aarch64)
-- Create archives (tar.gz)
-- Generate SHA256 checksums
-- Generate `index.toml` and `manifests.toml` from the manifests and the tag
-- Upload to GitHub Releases
-
-There is no third step in another repository. From primitives 0.12.0 the
-engine reads the index and the manifests straight off the release, so a
-release is done when the workflow is.
+The workflow builds the 12 primitives for Linux and macOS on x86-64 and
+ARM64. Each archive has a SHA-256 sidecar. The release also includes
+`checksums.txt`, `index.toml` and `manifests.toml`. Verify those files and
+try a clean marketplace install before announcing the release. Engines
+from 0.14.0 onward read this catalog directly from GitHub Releases.
 
 ## License
 

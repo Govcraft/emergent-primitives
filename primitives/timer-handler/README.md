@@ -4,12 +4,25 @@ Publish an event when a key reaches its deadline. A progress message can
 extend the deadline, and a completion message can cancel it. Use separate
 instances for a silence detector and a hard time limit.
 
+## Installation
+
+Available in emergent-primitives 0.13.0. Use Emergent 0.14.0 or later
+to install from the marketplace.
+
+```bash
+emergent marketplace install timer-handler
+```
+
+The example uses the default Linux install path. Adjust it for your system.
+See [state and delivery](../keyed-handler/#state-and-delivery) for file
+locations and replay behavior.
+
 ## Detect a silent shard
 
 ```toml
 [[handlers]]
 name = "shard-silence"
-path = "timer-handler"
+path = "~/.local/share/emergent/primitives/bin/timer-handler"
 args = [
   "--arm-on", "shard.opened",
   "--reset-on", "shard.progress",

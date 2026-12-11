@@ -5,12 +5,25 @@ notifications, or keep a key until a failure explicitly allows another
 attempt. If the destination can atomically claim an operation, prefer that
 guarantee for actions that must never run twice.
 
+## Installation
+
+Available in emergent-primitives 0.13.0. Use Emergent 0.14.0 or later
+to install from the marketplace.
+
+```bash
+emergent marketplace install once-handler
+```
+
+The example uses the default Linux install path. Adjust it for your system.
+See [state and delivery](../keyed-handler/#state-and-delivery) for file
+locations and replay behavior.
+
 ## Allow one attempt per stage
 
 ```toml
 [[handlers]]
 name = "stage-guard"
-path = "once-handler"
+path = "~/.local/share/emergent/primitives/bin/once-handler"
 args = [
   "-s", "stage.ready",
   "--key", ".run_id", "--key", ".stage_id",

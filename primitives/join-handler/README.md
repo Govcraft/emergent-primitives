@@ -4,12 +4,25 @@ Wait for distinct results in each run and stage. Only a complete join publishes
 to `--publish-as`. Route `--timeout-as` to a separate recovery path so partial
 results cannot trigger a successful build.
 
+## Installation
+
+Available in emergent-primitives 0.13.0. Use Emergent 0.14.0 or later
+to install from the marketplace.
+
+```bash
+emergent marketplace install join-handler
+```
+
+The example uses the default Linux install path. Adjust it for your system.
+See [state and delivery](../keyed-handler/#state-and-delivery) for file
+locations and replay behavior.
+
 ## Join exactly the shards a stage opened
 
 ```toml
 [[handlers]]
 name = "join-stage"
-path = "join-handler"
+path = "~/.local/share/emergent/primitives/bin/join-handler"
 args = [
   "-s", "shard.approved", "-s", "shard.failed",
   "--key", ".run_id", "--key", ".stage_id", "--item-key", ".shard_id",

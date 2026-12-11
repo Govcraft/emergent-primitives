@@ -19,10 +19,12 @@ Or download from [GitHub Releases](https://github.com/Govcraft/emergent-primitiv
 | Argument | Environment Variable | Default | Description |
 |----------|---------------------|---------|-------------|
 | `-c, --command` | `EXEC_SOURCE_COMMAND` | required | The executable to run. With `--shell`, a whole command line instead |
-| `-a, --args` | `EXEC_SOURCE_ARGS` | none | Space-separated arguments for the command |
+| `-a, --args` | `EXEC_SOURCE_ARGS` | none | One string of space-separated arguments |
 | `-i, --interval` | `EXEC_SOURCE_INTERVAL` | `0` | Repeat interval in milliseconds (0 = run once) |
 | `-d, --working-dir` | `EXEC_SOURCE_WORKING_DIR` | none | Working directory for command |
 | `-s, --shell` | `EXEC_SOURCE_SHELL` | none | Shell to run the command line with (e.g., `bash`, `sh`) |
+| `--correlate` | none | off | Generate one correlation ID for this source process |
+| `--correlation-id` | `EMERGENT_CORRELATION_ID` | none | Use an existing correlation ID in preference to generating one |
 
 Without `--shell`, `--command` is the name of one executable and its arguments go in `--args`. `--command "df -h"` looks for a program literally named `df -h` and the source exits with `No such file or directory`. Pass `--shell sh` when you want a command line with arguments, pipes or variables in one string.
 
@@ -87,7 +89,7 @@ exec-source --shell sh --command "ls -la"
 ### Periodic execution
 
 ```bash
-exec-source --shell sh --command "df -h" --interval 60000
+exec-source --command df --args "-h" --interval 60000
 ```
 
 ### With shell and working directory
@@ -105,7 +107,7 @@ exec-source \
 [[sources]]
 name = "disk-monitor"
 path = "exec-source"
-args = ["--shell", "sh", "--command", "df -h", "--interval", "60000"]
+args = ["--command", "df", "--args", "-h", "--interval", "60000"]
 enabled = true
-publishes = ["exec.output", "exec.exit"]
+publishes = ["exec.output", "exec.error", "exec.exit"]
 ```
