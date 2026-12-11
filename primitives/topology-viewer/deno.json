@@ -1,7 +1,7 @@
 {
   "lock": false,
   "imports": {
-    "@govcraft/emergent": "jsr:@govcraft/emergent@0.14.0",
+    "@govcraft/emergent": "jsr:@govcraft/emergent@0.16.0",
     "@std/assert": "jsr:@std/assert@1"
   },
   "minimumDependencyAge": {

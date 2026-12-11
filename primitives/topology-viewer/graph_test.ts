@@ -77,7 +77,7 @@ Deno.test("topicMatches routes the way the engine does", () => {
 });
 
 // SDK releases before 0.14.0 predate the topic helpers, so this is skipped when
-// the SDK in use does not export them. On the pinned 0.14.0 it runs.
+// the SDK in use does not export them. It runs on the version pinned in deno.json.
 const sdkTopicMatches = (sdk as Record<string, unknown>).topicMatches;
 
 Deno.test({
