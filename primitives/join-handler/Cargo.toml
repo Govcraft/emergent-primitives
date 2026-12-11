@@ -1,0 +1,16 @@
+[package]
+name = "join-handler"
+description = "Collect expected results per key and route partial joins separately"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap.workspace = true
+keyed-handler = { version = "0.13.0", path = "../keyed-handler" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

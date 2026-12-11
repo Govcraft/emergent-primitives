@@ -1,0 +1,23 @@
+[package]
+name = "keyed-handler"
+description = "Durable state and deadline processing for Emergent handlers"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+acton-reactive = "10.0.0"
+clap.workspace = true
+emergent-client = "0.15.0"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile = "3.27.0"

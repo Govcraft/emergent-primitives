@@ -1,0 +1,80 @@
+[primitive]
+name = "once-handler"
+kind = "handler"
+description = "Forward the first occurrence of each key within a fixed window and optionally report duplicates"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["deduplication", "idempotency", "ttl"]
+
+[messages]
+subscribes = ["stage.ready", "stage.failed"]
+publishes = ["stage.first", "stage.duplicate", "stage.changed", "handler.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Candidate input topic (repeatable)"
+
+[[args]]
+name = "ttl-ms"
+long = "ttl-ms"
+required = true
+description = "Remember a key for this many milliseconds after the first occurrence, or 0 until forgotten or evicted"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = true
+description = "Topic for the first occurrence"
+
+[[args]]
+name = "duplicate-as"
+long = "duplicate-as"
+required = false
+description = "Topic for duplicates (silent by default)"
+
+[[args]]
+name = "forget-on"
+long = "forget-on"
+required = false
+description = "Forget the key in messages on this topic (repeatable)"
+
+[[args]]
+name = "changed-as"
+long = "changed-as"
+required = false
+description = "Topic for forgotten and expired keys"
+
+[[args]]
+name = "max-keys"
+long = "max-keys"
+required = false
+description = "Maximum number of keys to retain, evicting the least recently used first (default 100000)"
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Payload field or array-index path to a scalar key component (repeat in order)"
+
+[[args]]
+name = "state"
+long = "state"
+required = false
+description = "SQLite file for this instance (defaults to a file in the user state directory)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Topic for invalid messages (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

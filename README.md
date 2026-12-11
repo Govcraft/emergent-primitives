@@ -11,10 +11,40 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`exec-handler`](primitives/exec-handler/) | handler | Pipe event payloads through any executable and publish results |
 | [`exec-sink`](primitives/exec-sink/) | sink | Pipe event payloads through any executable (fire-and-forget) |
 | [`stream-runner`](primitives/stream-runner/) | handler | Emit a JSON collection one item at a time, waiting for downstream ack before advancing |
+| [`join-handler`](primitives/join-handler/) | handler | Wait for distinct results per key and send partial results to a separate topic |
+| [`timer-handler`](primitives/timer-handler/) | handler | Arm, extend or cancel a deadline per key |
+| [`once-handler`](primitives/once-handler/) | handler | Forward the first occurrence of a key within a fixed window |
 | [`jev-handler`](primitives/jev-handler/) | handler | Ask TypeSafe System One typed questions about event payloads |
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
 | [`sse-sink`](primitives/sse-sink/) | sink | Push events to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## Durable handlers
+
+Use [`timer-handler`](primitives/timer-handler/) to detect a stalled worker,
+[`join-handler`](primitives/join-handler/) to wait for a declared set of
+workers, and [`once-handler`](primitives/once-handler/) to recognize a
+repeated result. These handlers share a [SQLite store and Acton runtime](primitives/keyed-handler/).
+They run as ordinary Emergent handlers.
+
+The [example topology](primitives/keyed-handler/examples/emergent.toml)
+runs two builds concurrently. One worker reports twice before the splitter
+announces the expected shards. Another reports progress and falls silent.
+The first build closes with two distinct results, including the silence
+event. The second build times out with a missing shard. Only the complete
+set reaches the once handler. Check the individual results before treating a
+complete set as a successful build.
+
+Run the example from the repository root with Emergent 0.15.0.
+
+```bash
+cargo build --workspace --bins --examples
+emergent --config primitives/keyed-handler/examples/emergent.toml
+```
+
+Watch for `shard.silent`, `stage.closed`, `stage.first` and
+`stage.join-timed-out`. Press Ctrl+C to stop the engine. Each run uses a
+fresh run ID unless you set `DEMO_RUN`.
 
 ## New in 0.12.0: jev-handler
 

@@ -1,0 +1,16 @@
+[package]
+name = "timer-handler"
+description = "Publish an event after a quiet period or an absolute deadline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap.workspace = true
+keyed-handler = { version = "0.13.0", path = "../keyed-handler" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
