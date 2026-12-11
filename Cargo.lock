@@ -16,16 +16,6 @@ dependencies = [
 
 [[package]]
 name = "acton-macro"
-version = "9.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5567cc12f8d080fc2192b93a011484881ac4c0fa5259cc8a85529c07a06a13e6"
-dependencies = [
- "quote",
- "syn 2.0.117",
-]
-
-[[package]]
-name = "acton-macro"
 version = "10.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bdfab4649c9169c9ca5207af0959e3a4fbcebf03a0625eb8c4f3491018ecf206"
@@ -36,42 +26,12 @@ dependencies = [
 
 [[package]]
 name = "acton-reactive"
-version = "9.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3a264409cbc2958380fef9863b8fb092fa93b0b517f735c40ea71aada9f0a4df"
-dependencies = [
- "acton-ern",
- "acton-macro 9.4.1",
- "anyhow",
- "async-trait",
- "dashmap",
- "derive-new",
- "dyn-clone",
- "futures",
- "mti",
- "parking_lot",
- "rand",
- "rmp-serde",
- "serde",
- "serde_json",
- "static_assertions",
- "tokio",
- "tokio-util",
- "toml 0.8.23",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "xdg",
-]
-
-[[package]]
-name = "acton-reactive"
 version = "10.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "967a51b7f10b326c8b45fe9adb69f0f9b67b321aa2a8e86a7c2991a52ee9407c"
 dependencies = [
  "acton-ern",
- "acton-macro 10.0.0",
+ "acton-macro",
  "anyhow",
  "async-trait",
  "dashmap",
@@ -549,30 +509,11 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "emergent-client"
-version = "0.14.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "156fdd9be7f2eb716065b2115c076250ebe8a6187c3089dc9c8e9a33043eb4e0"
+checksum = "e04c073830c5bf966f7d83c7d61fea50339a90b7869d2728e48ac5f69de96d37"
 dependencies = [
- "acton-reactive 9.4.1",
- "directories",
- "futures",
- "mti",
- "rmp-serde",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "emergent-client"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89c3ad1007c276c1a4d6c35dcb584f164dc2b4b2686ea86f067feabadefc2d7f"
-dependencies = [
- "acton-reactive 10.0.0",
+ "acton-reactive",
  "directories",
  "futures",
  "mti",
@@ -618,9 +559,9 @@ dependencies = [
 
 [[package]]
 name = "exec-common"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
- "emergent-client 0.14.0",
+ "emergent-client",
  "nix",
  "serde_json",
  "tokio",
@@ -628,10 +569,10 @@ dependencies = [
 
 [[package]]
 name = "exec-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "exec-common",
  "serde_json",
  "tokio",
@@ -639,10 +580,10 @@ dependencies = [
 
 [[package]]
 name = "exec-sink"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "exec-common",
  "serde_json",
  "tokio",
@@ -650,10 +591,10 @@ dependencies = [
 
 [[package]]
 name = "exec-source"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "exec-common",
  "serde",
  "serde_json",
@@ -961,11 +902,11 @@ dependencies = [
 
 [[package]]
 name = "http-source"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "axum",
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "hex",
  "hmac",
  "serde",
@@ -1194,11 +1135,11 @@ checksum = "92ecc6618181def0457392ccd0ee51198e065e016d1d527a7ac1b6dc7c1f09d2"
 
 [[package]]
 name = "jev-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "axum",
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "exec-common",
  "reqwest",
  "rustls",
@@ -1261,7 +1202,7 @@ dependencies = [
 
 [[package]]
 name = "join-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
  "keyed-handler",
@@ -1281,11 +1222,11 @@ dependencies = [
 
 [[package]]
 name = "keyed-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
- "acton-reactive 10.0.0",
+ "acton-reactive",
  "clap",
- "emergent-client 0.15.0",
+ "emergent-client",
  "rusqlite",
  "serde_json",
  "sha2",
@@ -1482,7 +1423,7 @@ dependencies = [
 
 [[package]]
 name = "once-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
  "keyed-handler",
@@ -2135,10 +2076,10 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "stream-runner"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
- "emergent-client 0.14.0",
+ "emergent-client",
  "serde_json",
  "tokio",
  "tracing",
@@ -2295,7 +2236,7 @@ dependencies = [
 
 [[package]]
 name = "timer-handler"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "clap",
  "keyed-handler",
@@ -3070,7 +3011,7 @@ checksum = "213b7324336b53d2414b2db8537e56544d981803139155afa84f76eeebb7a546"
 
 [[package]]
 name = "xtask"
-version = "0.13.0"
+version = "0.13.1"
 dependencies = [
  "anyhow",
  "clap",

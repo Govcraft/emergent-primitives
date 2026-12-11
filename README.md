@@ -19,6 +19,18 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push events to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
+## Updated in 0.13.1
+
+The Rust and Deno binaries now use the Emergent 0.16.0 SDKs. Socket writes
+share the request deadline, so a stalled connection can no longer hold a
+request open indefinitely. A timeout can leave delivery uncertain. Use
+stable keys for retries and check the destination before repeating an action.
+
+Existing topics, flags and state files stay the same. For progressive delivery
+in custom primitives, see the [streaming guide](https://github.com/Govcraft/emergent/blob/main/docs/streaming.md).
+The marketplace `stream-runner` continues to wait for each downstream
+acknowledgement before sending the next item.
+
 ## New in 0.13.0
 
 Install the durable handlers from the marketplace with Emergent 0.14.0 or
@@ -44,7 +56,7 @@ event. The second build times out with a missing shard. Only the complete
 set reaches the once handler. Check the individual results before treating a
 complete set as a successful build.
 
-Run the example from the repository root with Emergent 0.15.0.
+Run the example from the repository root with Emergent 0.15.0 or later.
 
 ```bash
 cargo build --workspace --bins --examples
@@ -865,7 +877,7 @@ cargo nextest run --workspace
 ```
 
 Run the [crash recovery test](primitives/keyed-handler/#verify-recovery)
-on Linux with Python 3 and Emergent 0.15.0.
+on Linux with Python 3 and Emergent 0.15.0 or later.
 
 ```bash
 cargo build --workspace --bins --examples
@@ -903,7 +915,7 @@ To see what a release will publish:
 
 ```bash
 cargo run -p xtask -- check --flags
-cargo run -p xtask -- generate --tag v0.13.0 --out dist
+cargo run -p xtask -- generate --tag v0.13.1 --out dist
 ```
 
 ## Release

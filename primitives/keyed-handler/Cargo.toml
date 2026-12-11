@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 acton-reactive = "10.0.0"
 clap.workspace = true
-emergent-client = "0.15.0"
+emergent-client.workspace = true
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 serde_json.workspace = true
 sha2.workspace = true
