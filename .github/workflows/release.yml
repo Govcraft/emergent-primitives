@@ -57,6 +57,9 @@ jobs:
           - http-source
           - jev-handler
           - stream-runner
+          - join-handler
+          - timer-handler
+          - once-handler
         target:
           - x86_64-unknown-linux-gnu
           - aarch64-unknown-linux-gnu

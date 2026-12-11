@@ -30,7 +30,7 @@ long = "args"
 short = "a"
 env = "EXEC_SOURCE_ARGS"
 required = false
-description = "Arguments to pass to the command (can be repeated)"
+description = "One space-separated argument string. A leading hyphen is allowed."
 
 [[args]]
 name = "interval"
@@ -54,7 +54,7 @@ long = "shell"
 short = "s"
 env = "EXEC_SOURCE_SHELL"
 required = false
-description = "Shell to use for command execution (default: sh on Unix, cmd on Windows)"
+description = "Optional shell to interpret the command line. By default the source runs the executable directly."
 
 [[args]]
 name = "correlate"

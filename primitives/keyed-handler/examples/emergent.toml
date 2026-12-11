@@ -1,0 +1,55 @@
+# From the repository root, build the workspace and the shards example.
+[engine]
+name = "keyed-demo"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+[[sources]]
+name = "workers"
+path = "./target/debug/examples/shards"
+publishes = ["shard.opened", "shard.progress", "shard.finished", "stage.split"]
+
+[[handlers]]
+name = "guard"
+path = "./target/debug/once-handler"
+args = [
+  "-s", "stage.closed", "--key", ".run_id", "--key", ".stage_id",
+  "--ttl-ms", "60000", "--publish-as", "stage.first",
+  "--duplicate-as", "stage.duplicate"
+]
+subscribes = ["stage.closed"]
+publishes = ["stage.first", "stage.duplicate", "handler.error"]
+
+[[handlers]]
+name = "join-stage"
+path = "./target/debug/join-handler"
+args = [
+  "-s", "shard.finished", "-s", "shard.silent",
+  "--key", ".run_id", "--key", ".stage_id", "--item-key", ".shard_id",
+  "--arm-on", "stage.split", "--expect-items-field", ".shard_ids",
+  "--timeout-ms", "4000", "--publish-as", "stage.closed",
+  "--timeout-as", "stage.join-timed-out", "--late-as", "stage.late",
+  "--conflict-as", "stage.conflict", "--changed-as", "join.changed"
+]
+subscribes = ["stage.split", "shard.finished", "shard.silent"]
+publishes = ["stage.closed", "stage.join-timed-out", "stage.late", "stage.conflict", "join.changed", "handler.error"]
+
+[[handlers]]
+name = "silence"
+path = "./target/debug/timer-handler"
+args = [
+  "--key", ".run_id", "--key", ".stage_id", "--key", ".shard_id",
+  "--arm-on", "shard.opened", "--reset-on", "shard.progress",
+  "--cancel-on", "shard.finished", "--delay-ms", "1500",
+  "--publish-as", "shard.silent", "--changed-as", "timer.changed"
+]
+subscribes = ["shard.opened", "shard.progress", "shard.finished"]
+publishes = ["shard.silent", "timer.changed", "handler.error"]
+
+[[sinks]]
+name = "audit"
+path = "./target/debug/examples/shards"
+subscribes = ["timer.changed", "shard.silent", "join.changed", "stage.closed",
+  "stage.join-timed-out", "stage.late", "stage.conflict", "stage.first",
+  "stage.duplicate", "handler.error"]

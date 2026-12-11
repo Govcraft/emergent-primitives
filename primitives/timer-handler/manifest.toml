@@ -1,0 +1,116 @@
+[primitive]
+name = "timer-handler"
+kind = "handler"
+description = "Arm, reset and cancel durable timers by key and publish the arming payload at each deadline"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["timer", "deadline", "retry", "watchdog"]
+
+[messages]
+subscribes = ["shard.opened", "shard.progress", "shard.finished"]
+publishes = ["shard.silent", "shard.late", "shard.timer", "handler.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = false
+description = "Explicit list of all arm, reset and cancel topics (repeat once per topic)"
+
+[[args]]
+name = "arm-on"
+long = "arm-on"
+required = true
+description = "Start a timer from this topic (repeatable)"
+
+[[args]]
+name = "reset-on"
+long = "reset-on"
+required = false
+description = "Extend a running timer from this topic (repeatable)"
+
+[[args]]
+name = "cancel-on"
+long = "cancel-on"
+required = false
+description = "Cancel a running timer from this topic (repeatable)"
+
+[[args]]
+name = "delay-ms"
+long = "delay-ms"
+required = false
+description = "Fixed delay in milliseconds. Choose exactly one of delay-ms, delay-field or at-field."
+
+[[args]]
+name = "delay-field"
+long = "delay-field"
+required = false
+description = "Path to a delay in milliseconds on each arm or reset"
+
+[[args]]
+name = "at-field"
+long = "at-field"
+required = false
+description = "Path to an absolute Unix timestamp in milliseconds on each arm or reset"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = true
+description = "Topic for the arming payload when a timer fires"
+
+[[args]]
+name = "late-as"
+long = "late-as"
+required = false
+description = "Topic for cancellations and resets received after firing"
+
+[[args]]
+name = "closed-ttl-ms"
+long = "closed-ttl-ms"
+required = false
+description = "How long to remember fired keys for late reports in milliseconds (default 86400000)"
+
+[[args]]
+name = "changed-as"
+long = "changed-as"
+required = false
+description = "Topic for arms, resets, cancellations and dropped deadlines"
+
+[[args]]
+name = "on-rearm"
+long = "on-rearm"
+required = false
+description = "Restart a timer or keep the current one (restart or keep, default restart)"
+
+[[args]]
+name = "on-missed"
+long = "on-missed"
+required = false
+description = "How to handle deadlines missed during downtime (fire or drop, default fire)"
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Payload field or array-index path to a scalar key component (repeat in order)"
+
+[[args]]
+name = "state"
+long = "state"
+required = false
+description = "SQLite file for this instance (defaults to a file in the user state directory)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Topic for invalid messages (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

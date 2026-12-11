@@ -1,0 +1,105 @@
+[primitive]
+name = "join-handler"
+kind = "handler"
+description = "Join distinct results per key and route incomplete joins to a separate timeout topic"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["join", "aggregation", "stateful", "pipeline"]
+
+[messages]
+subscribes = ["shard.approved", "shard.failed", "stage.split"]
+publishes = ["stage.closed", "stage.partial", "stage.late", "stage.conflict", "stage.changed", "handler.error"]
+
+[[args]]
+name = "subscribe"
+short = "s"
+long = "subscribe"
+required = true
+description = "Item topic, repeat for each source of results"
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Payload path for one component of the join key, repeat in order"
+
+[[args]]
+name = "item-key"
+long = "item-key"
+description = "Item identity path, required for declared sets and otherwise defaults to the message ID"
+
+[[args]]
+name = "expect"
+long = "expect"
+description = "Fixed positive number of distinct items to collect"
+
+[[args]]
+name = "expect-field"
+long = "expect-field"
+description = "Path to the positive count each item must agree on"
+
+[[args]]
+name = "arm-on"
+long = "arm-on"
+description = "Topic declaring a set of expected item keys, instead of a count"
+
+[[args]]
+name = "expect-items-field"
+long = "expect-items-field"
+description = "Required with --arm-on, path to an array of distinct item keys"
+
+[[args]]
+name = "timeout-ms"
+long = "timeout-ms"
+required = true
+description = "Milliseconds from the arm or first counted item until the join times out"
+
+[[args]]
+name = "closed-ttl-ms"
+long = "closed-ttl-ms"
+description = "Milliseconds to remember a closed key, defaults to --timeout-ms"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = true
+description = "Topic for complete joins"
+
+[[args]]
+name = "timeout-as"
+long = "timeout-as"
+required = true
+description = "Separate topic for incomplete joins at the deadline"
+
+[[args]]
+name = "late-as"
+long = "late-as"
+description = "Topic for arrivals on closed keys, defaults to --error-as"
+
+[[args]]
+name = "conflict-as"
+long = "conflict-as"
+description = "Topic for unexpected items or conflicting declarations, defaults to --error-as"
+
+[[args]]
+name = "changed-as"
+long = "changed-as"
+description = "Optional topic for buffering, arming and counting progress"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+description = "Topic for invalid inputs, defaults to handler.error"
+
+[[args]]
+name = "state"
+long = "state"
+description = "Path to the SQLite file for this handler instance"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
