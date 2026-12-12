@@ -35,7 +35,7 @@ const encoder = new TextEncoder();
 
 /** One timer per nonempty batch. Serialize writes, including the final partial batch. */
 export class FrameStream {
-  #timer?: number;
+  #timer?: ReturnType<typeof setTimeout>;
   #frames: unknown[] = [];
   #bytes = 0;
   #pending = 0;
