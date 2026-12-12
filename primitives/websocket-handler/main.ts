@@ -181,7 +181,7 @@ async function handleConnect(
   ws.binaryType = "arraybuffer";
 
   ws.onopen = async () => {
-    if (conn.state.ended) return;
+    if (conn.state.ended || stream.closed) return;
     conn.state = markOpened(conn.state);
     if (chunkMs !== undefined) {
       conn.chunks = new FrameStream(
@@ -247,7 +247,10 @@ function handleDisconnect(): void {
 async function closeAllForShutdown(): Promise<void> {
   const pending = [...live];
   if (pending.length === 0) return;
-  for (const conn of pending) closeConnection(conn, "shutdown");
+  for (const conn of pending) {
+    if (!signalled) void conn.chunks?.shutdown();
+    closeConnection(conn, "shutdown");
+  }
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {
@@ -274,7 +277,11 @@ const stream = await handler.subscribe([
 
 // A signal ends the message loop. The engine's system.shutdown does the same
 // inside the SDK. Either way the code after the loop closes the connections.
-const stopLoop = () => stream.close();
+let signalled = false;
+const stopLoop = () => {
+  signalled = true;
+  stream.close();
+};
 Deno.addSignalListener("SIGTERM", stopLoop);
 Deno.addSignalListener("SIGINT", stopLoop);
 

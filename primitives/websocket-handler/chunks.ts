@@ -93,6 +93,14 @@ export class FrameStream {
     });
   }
 
+  // On system.shutdown the SDK queues its interrupted end before releasing
+  // the input subscription. No further batch can be written to that stream.
+  shutdown() {
+    clearTimeout(this.#timer);
+    this.#frames = [];
+    return this.finish("interrupted");
+  }
+
   finish(reason?: string): Promise<void> {
     if (!this.#end) {
       this.#flush();

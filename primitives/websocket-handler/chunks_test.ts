@@ -107,3 +107,12 @@ Deno.test("backlog is bounded while the publisher is stalled", async () => {
   assertEquals(failures, ["WebSocket chunk backlog exceeded"]);
   assertEquals(calls, failures);
 });
+
+Deno.test("SDK shutdown cannot flush a partial batch after the interrupted end", async () => {
+  const { calls, output, failed } = probe();
+  const stream = new FrameStream(5000, Promise.resolve(output), failed);
+  stream.push("partial");
+  await stream.shutdown();
+  await stream.finish();
+  assertEquals(calls, ["interrupted"]);
+});

@@ -769,8 +769,9 @@ socket so the topology can recover. Choose the interval with the engine's
 per-connection rate limit in mind. The 50 ms window normally produces up to
 20 chunks a second, with extra chunks possible at the size limits.
 
-The handler drains the final partial batch before the stream ends. A
-requested close ends successfully. An unexpected socket loss interrupts
+Disconnect and replacement drain the final partial batch before ending
+successfully. On engine shutdown the SDK interrupts active streams before
+the handler can flush any partial batch. An unexpected socket loss interrupts
 the stream with the ending cause. The ordinary terminal event follows
 the stream end. A replacement connection has its own stream ID, so consumers
 can distinguish the two even when their lifetimes overlap.
