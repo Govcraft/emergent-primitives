@@ -23,6 +23,12 @@ long = "prefix"
 required = false
 description = "Message type prefix (default: ws)"
 
+[[args]]
+name = "chunk-ms"
+long = "chunk-ms"
+required = false
+description = "Publish ordered SDK streams of decoded frames, batching for 1 to 60000 ms (default: one ordinary event per frame)"
+
 # Binary Downloads
 #
 # Release targets. The archive for each is
