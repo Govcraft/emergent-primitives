@@ -19,7 +19,22 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
-## Follow SDK streams in a browser
+## New in 0.14.0
+
+Stream a busy WebSocket feed to a browser using marketplace binaries.
+
+```sh
+emergent marketplace install websocket-handler sse-sink
+```
+
+For existing installations, run `emergent marketplace update` and check the
+versions with `emergent marketplace list`.
+
+Set [`--chunk-ms 80`](#websocket-handler) on the WebSocket handler to group
+incoming frames into ordered chunks. Each connection gets its own stream on
+the existing frame topic. Omit the flag to keep receiving one event per frame.
+
+### Follow SDK streams in a browser
 
 Enable [stream tracking in `sse-sink`](primitives/sse-sink/#follow-chunked-results)
 with `--stream-timeout-ms 90000`. Browsers receive each chunk, the stream ID,
@@ -949,7 +964,7 @@ To see what a release will publish:
 
 ```bash
 cargo run -p xtask -- check --flags
-cargo run -p xtask -- generate --tag v0.13.1 --out dist
+cargo run -p xtask -- generate --tag v0.14.0 --out dist
 ```
 
 ## Release
