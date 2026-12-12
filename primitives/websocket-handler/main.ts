@@ -35,7 +35,12 @@
  * @module
  */
 
-import { createMessage, EmergentHandler } from "@govcraft/emergent";
+import {
+  createMessage,
+  EmergentHandler,
+  type EmergentMessage,
+} from "@govcraft/emergent";
+import { FrameStream, parseArgs } from "./chunks.ts";
 import { decodeFrame } from "./frames.ts";
 import {
   type CloseObservation,
@@ -48,24 +53,6 @@ import {
   requestClose,
 } from "./lifecycle.ts";
 import { resolvePublishTypes, resolveSubscribeTypes } from "./message_types.ts";
-
-// ============================================================================
-// CLI Argument Parsing
-// ============================================================================
-
-function parseArgs(): { prefix: string } {
-  const args = Deno.args;
-  let prefix = "ws";
-
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--prefix" && args[i + 1]) {
-      prefix = args[i + 1];
-      i++;
-    }
-  }
-
-  return { prefix };
-}
 
 // ============================================================================
 // Environment
@@ -84,7 +71,7 @@ function readEnv(name: string): string | undefined {
 // Startup
 // ============================================================================
 
-const { prefix } = parseArgs();
+const { prefix, chunkMs } = parseArgs(Deno.args);
 const subTypes = resolveSubscribeTypes(prefix, readEnv("EMERGENT_SUBSCRIBES"));
 const pubTypes = resolvePublishTypes(prefix, readEnv("EMERGENT_PUBLISHES"));
 
@@ -107,6 +94,7 @@ const SHUTDOWN_CLOSE_DEADLINE_MS = 1000;
 interface Connection {
   state: ConnectionState;
   readonly ws: WebSocket;
+  chunks?: FrameStream;
   /** Resolves once the terminal event has been handed to the engine. */
   readonly settled: Promise<void>;
   readonly settle: () => void;
@@ -153,15 +141,19 @@ async function finishConnection(
   if (current === conn) current = null;
   if (event === null) return await conn.settled;
 
+  await conn.chunks?.finish(
+    event.kind === "disconnected" ? event.payload.cause : undefined,
+  );
   await publish(pubTypes[event.kind], state.connectId, { ...event.payload });
   live.delete(conn);
   conn.settle();
 }
 
 async function handleConnect(
-  msgId: string,
+  msg: EmergentMessage,
   payload: { url: string },
 ): Promise<void> {
+  const msgId = msg.id;
   if (current) closeConnection(current, "reconnect");
 
   const url = payload.url;
@@ -189,11 +181,26 @@ async function handleConnect(
   ws.binaryType = "arraybuffer";
 
   ws.onopen = async () => {
+    if (conn.state.ended) return;
     conn.state = markOpened(conn.state);
+    if (chunkMs !== undefined) {
+      conn.chunks = new FrameStream(
+        chunkMs,
+        handler.openStream(pubTypes.frame, msg),
+        (error) => {
+          conn.state = markError(conn.state, error);
+          console.error("websocket-handler: stream failed", error);
+          ws.close();
+          void publish(pubTypes.error, msgId, { url, error });
+        },
+      );
+    }
     await publish(pubTypes.connected, msgId, { url });
   };
 
   ws.onmessage = async (event: MessageEvent) => {
+    if (conn.state.ended) return;
+    if (conn.chunks) return conn.chunks.push(event.data);
     await publish(pubTypes.frame, msgId, { data: decodeFrame(event.data) });
   };
 
@@ -276,7 +283,7 @@ for await (const msg of stream) {
 
   if (msgType === subTypes.connect) {
     const payload = msg.payloadAs<{ url: string }>();
-    await handleConnect(msg.id, payload);
+    await handleConnect(msg, payload);
   } else if (msgType === subTypes.send) {
     await handleSend(msg.id, msg.payload);
   } else if (msgType === subTypes.disconnect) {

@@ -732,6 +732,8 @@ websocket-handler --prefix ws
 - `--prefix`: Message type prefix (default: `ws`). Under the engine the types
   declared in the topology win, matched by their last segment, so
   `slack.connect` fills the `connect` role whatever the prefix is.
+- `--chunk-ms` enables SDK stream delivery with a batch interval of 1 to
+  60000 milliseconds. Without this flag each frame remains an ordinary event.
 
 **Subscribes:**
 - `{prefix}.connect`: open a connection to `url` in the payload. A connection
@@ -748,6 +750,30 @@ Every event of a connection is caused by the connect message that opened it, so
 
 `{prefix}.frame` carries one field, `data`: the parsed JSON when a text frame
 parses, the raw text otherwise, and base64 for a binary frame.
+
+#### Stream a busy socket
+
+Pass `--chunk-ms 50` to open one SDK push stream on `{prefix}.frame` for
+each successfully opened connection. Its parent is the original connect
+message. Each chunk contains `{"frames":[...]}` with decoded values in
+arrival order. A text frame containing a JSON array stays one array element.
+A subscriber can use the SDK's StreamSubscriber or the
+[stream option in sse-sink](primitives/sse-sink/#follow-chunked-results).
+Set the subscriber timeout above the longest expected pause in the feed.
+
+The first frame starts the timer. Quiet sockets emit no empty chunks.
+Batches flush early at 1,024 frames or 1 MiB of input. A larger individual
+frame travels alone and must fit the IPC message limit. Eight pending batches
+are allowed. A stream failure or overflow reports an error and closes the
+socket so the topology can recover. Choose the interval with the engine's
+per-connection rate limit in mind. The 50 ms window normally produces up to
+20 chunks a second, with extra chunks possible at the size limits.
+
+The handler drains the final partial batch before the stream ends. A
+requested close ends successfully. An unexpected socket loss interrupts
+the stream with the ending cause. The ordinary terminal event follows
+the stream end. A replacement connection has its own stream ID, so consumers
+can distinguish the two even when their lifetimes overlap.
 
 #### How a connection ends
 
