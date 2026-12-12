@@ -16,8 +16,15 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`once-handler`](primitives/once-handler/) | handler | Forward the first occurrence of a key within a fixed window |
 | [`jev-handler`](primitives/jev-handler/) | handler | Ask TypeSafe System One typed questions about event payloads |
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
-| [`sse-sink`](primitives/sse-sink/) | sink | Push events to browsers as Server-Sent Events |
+| [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## Follow SDK streams in a browser
+
+Enable [stream tracking in `sse-sink`](primitives/sse-sink/#follow-chunked-results)
+with `--stream-timeout-ms 90000`. Browsers receive each chunk, the stream ID,
+frame index, gaps, end status and idle timeouts directly from the sink.
+Ordinary messages retain their existing format.
 
 ## Updated in 0.13.1
 

@@ -10,7 +10,7 @@ kind = "sink"
 description = "Push pipeline events to browsers via Server-Sent Events"
 homepage = "https://github.com/Govcraft/emergent-primitives"
 license = "MIT"
-tags = ["sse", "realtime", "browser", "dashboard", "monitoring"]
+tags = ["sse", "streaming", "realtime", "browser", "dashboard", "monitoring"]
 
 [messages]
 subscribes = ["*"]
@@ -40,6 +40,12 @@ name = "allow-host"
 long = "allow-host"
 required = false
 description = "Host name the sink answers to besides IP addresses and localhost, such as the public name of a reverse proxy in front of it (repeatable; a request naming any other host gets 421, which is what stops DNS rebinding)"
+
+[[args]]
+name = "stream-timeout-ms"
+long = "stream-timeout-ms"
+required = false
+description = "Enable SDK stream frames, gap detection and per-stream idle timeout in milliseconds (default: disabled)"
 
 # Binary Downloads
 #

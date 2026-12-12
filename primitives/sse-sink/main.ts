@@ -30,8 +30,8 @@
  * @module
  */
 
-import { runSink } from "@govcraft/emergent";
-import type { EmergentMessage } from "@govcraft/emergent";
+import { EmergentSink } from "@govcraft/emergent";
+import { forward, parseStreamTimeout, STREAM_TIMEOUT_FLAG } from "./stream.ts";
 import { bindFailure, listenUrl, parseListenArgs } from "./args.ts";
 import type { ListenOptions } from "./args.ts";
 import {
@@ -52,13 +52,17 @@ import type { Clients, SinkRules } from "./http.ts";
 // ============================================================================
 
 const USAGE = "Usage: sse-sink [--host HOST] [--port PORT] " +
-  "[--allow-origin ORIGIN]... [--allow-host NAME]...";
+  "[--allow-origin ORIGIN]... [--allow-host NAME]... [--stream-timeout-ms MS]";
 
 // Parse the arguments, or say what is wrong with them in one line and exit.
-function optionsOrExit(): ListenOptions & { rules: SinkRules } {
+function optionsOrExit(): ListenOptions & {
+  rules: SinkRules;
+  timeout?: number;
+} {
   const parsed = parseListenArgs(Deno.args, [
     ALLOW_ORIGIN_FLAG,
     ALLOW_HOST_FLAG,
+    STREAM_TIMEOUT_FLAG,
   ]);
   if (!parsed.ok) {
     console.error(`${parsed.error}. ${USAGE}`);
@@ -74,8 +78,14 @@ function optionsOrExit(): ListenOptions & { rules: SinkRules } {
     console.error(`${hosts.error}. ${USAGE}`);
     Deno.exit(1);
   }
+  const streams = parseStreamTimeout(parsed.repeated[STREAM_TIMEOUT_FLAG]);
+  if (!streams.ok) {
+    console.error(`${streams.error}. ${USAGE}`);
+    Deno.exit(1);
+  }
   return {
     ...parsed.options,
+    timeout: streams.timeout,
     rules: {
       bound: parsed.options.host,
       allowedHosts: hosts.hosts,
@@ -91,15 +101,8 @@ function optionsOrExit(): ListenOptions & { rules: SinkRules } {
 const clients: Clients = new Set();
 const encoder = new TextEncoder();
 
-function broadcast(msg: EmergentMessage): void {
-  const data = JSON.stringify({
-    id: msg.id,
-    type: msg.messageType,
-    source: msg.source,
-    timestamp: msg.timestampMs,
-    payload: msg.payload,
-  });
-  const message = encoder.encode(`data: ${data}\n\n`);
+function broadcast(event: unknown): void {
+  const message = encoder.encode(`data: ${JSON.stringify(event)}\n\n`);
   for (const controller of clients) {
     try {
       controller.enqueue(message);
@@ -113,7 +116,7 @@ function broadcast(msg: EmergentMessage): void {
 // Main
 // ============================================================================
 
-const { host, port, rules } = optionsOrExit();
+const { host, port, rules, timeout } = optionsOrExit();
 
 // Resolve subscribe types from EMERGENT_SUBSCRIBES env var
 let subscribeTypes: string[];
@@ -127,8 +130,9 @@ try {
 }
 
 // Start SSE server, or say in one line why the address could not be bound
+let server: Deno.HttpServer;
 try {
-  Deno.serve({
+  server = Deno.serve({
     hostname: host,
     port,
     handler: (req) =>
@@ -159,8 +163,22 @@ try {
   Deno.exit(1);
 }
 
-// Connect to engine and broadcast events
-await runSink(undefined, subscribeTypes, (msg) => {
-  broadcast(msg);
-  return Promise.resolve();
-});
+// One engine subscription serves every browser, including on mixed topics.
+try {
+  await using sink = await EmergentSink.connect(
+    Deno.env.get("EMERGENT_NAME") ?? "sink",
+  );
+  using messages = await sink.subscribe(subscribeTypes);
+  const stop = () => messages.close();
+  Deno.addSignalListener("SIGTERM", stop);
+  Deno.addSignalListener("SIGINT", stop);
+  try {
+    await forward(messages, timeout, broadcast);
+  } finally {
+    Deno.removeSignalListener("SIGTERM", stop);
+    Deno.removeSignalListener("SIGINT", stop);
+  }
+} finally {
+  for (const client of clients) client.close();
+  await server.shutdown();
+}
