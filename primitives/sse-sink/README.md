@@ -21,12 +21,13 @@ Or download from
 
 ### CLI Arguments
 
-| Argument         | Default     | Description                                                                                                                               |
-| ---------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `--host`         | `127.0.0.1` | Address the stream is served on                                                                                                           |
-| `-p, --port`     | `8080`      | Port the stream is served on                                                                                                              |
-| `--allow-host`   | none        | A host name the sink answers to besides IP addresses and `localhost`, such as the public name of a reverse proxy. Repeat it for each name |
-| `--allow-origin` | none        | A browser origin allowed to read the stream, such as `http://localhost:3000`. Repeat it for each origin. `*` allows every origin          |
+| Argument              | Default     | Description                                                                                                                               |
+| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `--host`              | `127.0.0.1` | Address the stream is served on                                                                                                           |
+| `-p, --port`          | `8080`      | Port the stream is served on                                                                                                              |
+| `--allow-host`        | none        | A host name the sink answers to besides IP addresses and `localhost`, such as the public name of a reverse proxy. Repeat it for each name |
+| `--allow-origin`      | none        | A browser origin allowed to read the stream, such as `http://localhost:3000`. Repeat it for each origin. `*` allows every origin          |
+| `--stream-timeout-ms` | disabled    | Track SDK streams and report inactivity per stream after this many milliseconds (1 to 2147483647)                                         |
 
 Each takes `--flag value` or `--flag=value`. An argument the sink does not know,
 a missing value, a port outside 1 to 65535, an `--allow-origin` that is not `*`
@@ -196,6 +197,75 @@ From a page whose origin is listed with `--allow-origin`:
 const source = new EventSource("http://localhost:8080/events");
 source.onmessage = (e) => console.log(JSON.parse(e.data));
 ```
+
+## Follow chunked results
+
+For a command that publishes lines as it runs, subscribe directly to its SDK
+stream topic. Set the idle timeout longer than the longest expected silence
+between chunks.
+
+```toml
+[[sinks]]
+name = "progress"
+path = "~/.local/share/emergent/primitives/bin/sse-sink"
+args = ["--port", "8080", "--stream-timeout-ms", "90000"]
+subscribes = ["tests.output", "tests.requested"]
+```
+
+With this option, SDK frames keep their original envelope and payload. An
+additional `stream` field identifies the result and its position. Ordinary
+events keep the format shown above, even on a mixed subscription. Without the
+option the sink forwards every message in the original format.
+
+```json
+{
+  "id": "msg_01m2xzp97xf419pf5gz4nnjmyb",
+  "type": "tests.output",
+  "source": "runner",
+  "timestamp": 1789860193533,
+  "payload": { "line": "Running 18 tests" },
+  "stream": {
+    "id": "str_01h455vb4pex5vsknk084sn02q",
+    "kind": "chunk",
+    "index": 1
+  }
+}
+```
+
+Track each `stream.id` separately. The SDK handles interleaved streams, rejects
+invalid frames and ignores duplicates. The sink exposes the following
+observations without republishing them through the engine.
+
+| `stream.kind` | Meaning                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `start`       | A result opened at index 0.                                                                                               |
+| `chunk`       | Consume `payload` immediately.                                                                                            |
+| `gap`         | Indices from `stream.expected` up to but excluding `stream.received` are missing. The received frame follows the warning. |
+| `end`         | The result closed. Check `stream.error` for an interruption or publisher error.                                           |
+| `timeout`     | The sink saw no frame for this stream within the configured interval. Completion is unknown.                              |
+
+For example, a gap before frame 5 looks like this.
+
+```json
+{
+  "payload": null,
+  "stream": {
+    "id": "str_01h455vb4pex5vsknk084sn02q",
+    "kind": "gap",
+    "index": 5,
+    "expected": 3,
+    "received": 5
+  }
+}
+```
+
+Local observations (gaps, timeouts and an interrupted end on subscription
+closure) have no originating message, so they carry only `stream` and a null
+`payload`. The sink tracks delivery from the engine once for all clients. A
+browser that joins late or reconnects receives only subsequent events. Check
+indices in the browser too and keep a result marked incomplete after a gap even
+if a successful end arrives. A timeout ends tracking of that stream ID. See the
+[SDK streaming guide](https://github.com/Govcraft/emergent/blob/main/docs/streaming.md).
 
 ## Development
 
