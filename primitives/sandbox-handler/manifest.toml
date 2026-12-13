@@ -1,0 +1,58 @@
+[primitive]
+name = "sandbox-handler"
+kind = "handler"
+description = "Run one trusted, fixed JSON tool in a fresh process per call"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["ai", "tools", "sandbox", "process"]
+
+[messages]
+subscribes = ["*"]
+publishes = ["sandbox.completed", "sandbox.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Input topic, repeatable"
+
+[[args]]
+name = "tool"
+long = "tool"
+required = true
+description = "Exact tool name to accept. Supply -- followed by the absolute executable path and fixed arguments"
+
+[[args]]
+name = "timeout"
+long = "timeout"
+short = "t"
+required = false
+description = "Sandbox deadline in milliseconds (default 30000)"
+
+[[args]]
+name = "max-output-bytes"
+long = "max-output-bytes"
+required = false
+description = "Maximum stdout size in bytes (1 to 1048576, default 1048576)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = false
+description = "Completion topic (default sandbox.completed)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+short = "e"
+required = false
+description = "Failure topic (default sandbox.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

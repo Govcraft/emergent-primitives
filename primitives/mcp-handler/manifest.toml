@@ -1,0 +1,76 @@
+[primitive]
+name = "mcp-handler"
+kind = "handler"
+description = "Discover or call allowlisted MCP tools on a configured stdio or HTTP server"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["ai", "mcp", "tools", "stdio", "http"]
+
+[messages]
+subscribes = ["*"]
+publishes = ["mcp.completed", "mcp.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Input topic, repeatable"
+
+[[args]]
+name = "command"
+long = "command"
+required = false
+description = "Trusted stdio MCP executable, mutually exclusive with --url"
+
+[[args]]
+name = "arg"
+long = "arg"
+required = false
+description = "One literal argument for --command, repeat as --arg=VALUE"
+
+[[args]]
+name = "url"
+long = "url"
+required = false
+description = "Streamable HTTP(S) endpoint, required unless --command is set"
+
+[[args]]
+name = "auth-token-env"
+long = "auth-token-env"
+required = false
+description = "Environment variable containing a bearer token for --url"
+
+[[args]]
+name = "allow-tool"
+long = "allow-tool"
+required = true
+description = "Exact tool name to allow for discovery and calls, repeatable"
+
+[[args]]
+name = "timeout"
+long = "timeout"
+short = "t"
+required = false
+description = "Deadline in milliseconds including initialization (default 60000)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = false
+description = "Success topic (default mcp.completed)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+short = "e"
+required = false
+description = "Failure topic (default mcp.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

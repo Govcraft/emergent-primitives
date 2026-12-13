@@ -1,0 +1,43 @@
+[primitive]
+name = "audit-sink"
+kind = "sink"
+description = "Record redacted events in a tamper-evident JSON Lines trail and verify it offline"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["audit", "redaction", "jsonl", "verification"]
+
+[messages]
+subscribes = ["*"]
+
+[[args]]
+name = "path"
+long = "path"
+required = true
+description = "JSON Lines trail in an existing directory"
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = false
+description = "Message type to record, repeatable and required unless verifying offline"
+
+[[args]]
+name = "redact-key"
+long = "redact-key"
+required = false
+description = "Additional case-insensitive key substring to redact in payload and metadata, repeatable"
+
+[[args]]
+name = "verify"
+long = "verify"
+required = false
+description = "Verify a stopped trail offline and print its head as JSON"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

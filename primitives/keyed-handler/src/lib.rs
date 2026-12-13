@@ -16,7 +16,7 @@ pub use path::Path;
 /// Result of a handler transition or runtime operation.
 pub type Result<T> = std::result::Result<T, HandlerError>;
 
-/// Options shared by all three handler CLIs.
+/// Options shared by the durable handler CLIs.
 #[derive(clap::Args, Clone, Debug)]
 pub struct Common {
     /// Composite key component, in order. Repeat for each payload path.
@@ -130,6 +130,11 @@ pub trait Machine: Debug + Send + Sync + 'static {
     /// Configuration fields that must match on restart.
     fn state_schema(&self) -> Value {
         Value::Null
+    }
+    /// Record input IDs with each committed transition to ignore redelivery.
+    /// Opt in only when permanent receipts are part of the storage policy.
+    fn remember_inputs(&self) -> bool {
+        false
     }
     /// Optional least-recently-used capacity bound.
     fn max_keys(&self) -> Option<usize> {

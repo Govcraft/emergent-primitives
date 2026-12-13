@@ -43,7 +43,11 @@ impl Processor {
             )),
             Err(error) => return Err(error),
         };
-        self.commit(&key, change)
+        let receipt = self
+            .machine
+            .remember_inputs()
+            .then(|| input.id().to_string());
+        self.commit(&key, change, receipt.as_deref())
     }
 
     /// A scheduled wake is only a hint. A reset or cancellation may have
@@ -62,12 +66,12 @@ impl Processor {
             {
                 return Err("deadline transition did not advance".into());
             }
-            self.commit(&key, change)?;
+            self.commit(&key, change, None)?;
         }
         Ok(None)
     }
 
-    fn commit(&mut self, key: &Value, change: Change) -> Result<()> {
+    fn commit(&mut self, key: &Value, change: Change, receipt: Option<&str>) -> Result<()> {
         if change.outputs.is_empty() && change.state == State::Keep {
             return Ok(());
         }
@@ -76,8 +80,13 @@ impl Processor {
             .into_iter()
             .map(|output| envelope(self.machine.kind(), key, output))
             .collect::<Result<Vec<_>>>()?;
-        self.store
-            .commit(key, &change.state, &messages, self.machine.max_keys())
+        self.store.commit(
+            key,
+            &change.state,
+            &messages,
+            self.machine.max_keys(),
+            receipt,
+        )
     }
 }
 
@@ -209,9 +218,13 @@ mod tests {
     fn incompatible_records_are_fatal_instead_of_being_blamed_on_the_input() -> Result<()> {
         let directory = tempfile::tempdir()?;
         let mut owner = processor(&directory)?;
-        owner
-            .store
-            .commit(&json!(["A", 1]), &State::Put(json!("bad"), None), &[], None)?;
+        owner.store.commit(
+            &json!(["A", 1]),
+            &State::Put(json!("bad"), None),
+            &[],
+            None,
+            None,
+        )?;
         let message =
             Message::new("task.in").with_payload(json!({"run":"A","items":[{"stage":1}]}));
         assert!(matches!(

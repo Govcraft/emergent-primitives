@@ -51,11 +51,16 @@ jobs:
       fail-fast: false
       matrix:
         primitive:
+          - audit-sink
+          - budget-handler
           - exec-handler
           - exec-sink
           - exec-source
           - http-source
           - jev-handler
+          - llm-handler
+          - mcp-handler
+          - sandbox-handler
           - stream-runner
           - join-handler
           - timer-handler
