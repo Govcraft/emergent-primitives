@@ -1,9 +1,8 @@
 //! Manifest types and the pure functions that turn them into a release.
 //!
 //! A manifest written next to a primitive's code carries no version and no
-//! checksums. [`release_manifest`] and [`build_index`] stamp the release tag
-//! into the copies attached to the GitHub release, so a release needs no
-//! hand-edited version anywhere.
+//! checksums. [`ReleaseVersions`] selects the archive version for each
+//! primitive while keeping the index and bundle at the release tag.
 
 use std::collections::BTreeMap;
 
@@ -211,14 +210,101 @@ pub fn release_manifest(
     }
 }
 
+/// Versions of the catalog and any archives retained from previous releases.
+#[derive(Debug)]
+pub struct ReleaseVersions<'a> {
+    catalog: &'a str,
+    reused: BTreeMap<String, String>,
+}
+
+/// A reuse request that cannot refer to an older release of a current primitive.
+#[derive(Debug)]
+pub enum ReuseError {
+    UnknownPrimitive(String),
+    InvalidVersion(String),
+    NotOlder {
+        name: String,
+        version: String,
+        catalog: String,
+    },
+}
+
+impl std::fmt::Display for ReuseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnknownPrimitive(name) => write!(f, "cannot reuse unknown primitive {name:?}"),
+            Self::InvalidVersion(version) => write!(
+                f,
+                "expected numeric x.y.z for archive reuse, got {version:?}"
+            ),
+            Self::NotOlder {
+                name,
+                version,
+                catalog,
+            } => write!(f, "{name} version {version} must be older than {catalog}"),
+        }
+    }
+}
+
+impl std::error::Error for ReuseError {}
+
+fn numeric_version(version: &str) -> Result<[u64; 3], ReuseError> {
+    let invalid = || ReuseError::InvalidVersion(version.to_owned());
+    let mut parts = version.split('.');
+    let mut numbers = [0; 3];
+    for number in &mut numbers {
+        let part = parts.next().ok_or_else(invalid)?;
+        if !part.bytes().all(|b| b.is_ascii_digit()) || (part.len() > 1 && part.starts_with('0')) {
+            return Err(invalid());
+        }
+        *number = part.parse().map_err(|_| invalid())?;
+    }
+    if parts.next().is_some() {
+        return Err(invalid());
+    }
+    Ok(numbers)
+}
+
+impl<'a> ReleaseVersions<'a> {
+    /// Validate the reuse map before either output is generated. Releases
+    /// without reuse continue to accept arbitrary tags, including prereleases.
+    pub fn new(
+        catalog: &'a str,
+        reused: BTreeMap<String, String>,
+        sources: &[SourceManifest],
+    ) -> Result<Self, ReuseError> {
+        if reused.is_empty() {
+            return Ok(Self { catalog, reused });
+        }
+        let current = numeric_version(catalog)?;
+        for (name, version) in &reused {
+            if !sources.iter().any(|source| &source.primitive.name == name) {
+                return Err(ReuseError::UnknownPrimitive(name.clone()));
+            }
+            if numeric_version(version)? >= current {
+                return Err(ReuseError::NotOlder {
+                    name: name.clone(),
+                    version: version.clone(),
+                    catalog: catalog.to_owned(),
+                });
+            }
+        }
+        Ok(Self { catalog, reused })
+    }
+
+    fn archive_version(&self, name: &str) -> &str {
+        self.reused.get(name).map_or(self.catalog, String::as_str)
+    }
+}
+
 /// Build the release's index from every source manifest.
 #[must_use]
-pub fn build_index(sources: &[SourceManifest], version: &str) -> Index {
+pub fn build_index(sources: &[SourceManifest], versions: &ReleaseVersions<'_>) -> Index {
     let mut primitives: Vec<IndexEntry> = sources
         .iter()
         .map(|source| IndexEntry {
             name: source.primitive.name.clone(),
-            version: version.to_string(),
+            version: versions.archive_version(&source.primitive.name).to_owned(),
             kind: source.primitive.kind.clone(),
             description: source.primitive.description.clone(),
             publishes: source.messages.publishes.clone(),
@@ -231,7 +317,7 @@ pub fn build_index(sources: &[SourceManifest], version: &str) -> Index {
     Index {
         registry: IndexInfo {
             name: "emergent-primitives".to_string(),
-            version: version.to_string(),
+            version: versions.catalog.to_owned(),
             description: "Official Emergent primitives, published with the release".to_string(),
         },
         primitives,
@@ -242,17 +328,21 @@ pub fn build_index(sources: &[SourceManifest], version: &str) -> Index {
 #[must_use]
 pub fn build_bundle(
     sources: &[SourceManifest],
-    version: &str,
+    versions: &ReleaseVersions<'_>,
     release_url: &str,
 ) -> ManifestBundle {
     ManifestBundle {
-        version: version.to_string(),
+        version: versions.catalog.to_owned(),
         manifests: sources
             .iter()
             .map(|source| {
                 (
                     source.primitive.name.clone(),
-                    release_manifest(source, version, release_url),
+                    release_manifest(
+                        source,
+                        versions.archive_version(&source.primitive.name),
+                        release_url,
+                    ),
                 )
             })
             .collect(),
@@ -435,12 +525,84 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
         assert_eq!(released.args, exec_source().args);
     }
 
+    fn all_new() -> ReleaseVersions<'static> {
+        ReleaseVersions {
+            catalog: "0.13.0",
+            reused: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn mixed_versions_match_in_both_files_and_every_archive()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut other = exec_source();
+        other.primitive.name = "new-source".into();
+        let sources = [exec_source(), other];
+        let reused = toml::from_str(r#"exec-source = "0.9.1""#)?;
+        let versions = ReleaseVersions::new("0.16.0", reused, &sources)?;
+        let index = build_index(&sources, &versions);
+        let bundle = build_bundle(&sources, &versions, DEFAULT_RELEASE_URL);
+
+        assert_eq!(index.registry.version, "0.16.0");
+        assert_eq!(bundle.version, "0.16.0");
+        assert_eq!(index.primitives.len(), 2);
+        for (entry, expected) in index.primitives.iter().zip(["0.9.1", "0.16.0"]) {
+            let released = &bundle.manifests[&entry.name];
+            assert_eq!(entry.version, expected);
+            assert_eq!(released.primitive.version, expected);
+            assert_eq!(released.binaries.targets.len(), 2);
+            for (target, file) in &released.binaries.targets {
+                assert_eq!(file, &format!("{}-{expected}-{target}.tar.gz", entry.name));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reuse_requires_known_names_and_older_numeric_versions() {
+        let sources = [exec_source()];
+        let check = |name: &str, version: &str| {
+            ReleaseVersions::new(
+                "0.16.0",
+                BTreeMap::from([(name.to_owned(), version.to_owned())]),
+                &sources,
+            )
+        };
+        assert!(matches!(
+            check("unknown", "0.15.0"),
+            Err(ReuseError::UnknownPrimitive(_))
+        ));
+        for invalid in [
+            "0.16.0",
+            "0.16.1",
+            "1.0.0",
+            "v0.15.0",
+            "0.15",
+            "0.15.0.1",
+            "0.15.0-rc",
+            "0..0",
+            "0.+1.0",
+            "0.01.0",
+            "../0.1.0",
+        ] {
+            assert!(check("exec-source", invalid).is_err(), "{invalid}");
+        }
+    }
+
+    #[test]
+    fn empty_reuse_preserves_prerelease_versions() -> Result<(), Box<dyn std::error::Error>> {
+        let sources = [exec_source()];
+        let versions = ReleaseVersions::new("1.0.0-rc.1", toml::from_str("")?, &sources)?;
+        assert_eq!(versions.archive_version("exec-source"), "1.0.0-rc.1");
+        Ok(())
+    }
+
     #[test]
     fn the_index_sorts_by_name_and_stamps_one_version() {
         let mut other = exec_source();
         other.primitive.name = "aaa-sink".to_string();
         other.primitive.kind = "sink".to_string();
-        let index = build_index(&[exec_source(), other], "0.13.0");
+        let index = build_index(&[exec_source(), other], &all_new());
 
         assert_eq!(index.registry.version, "0.13.0");
         let names: Vec<&str> = index
@@ -455,7 +617,7 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
 
     #[test]
     fn the_bundle_is_keyed_by_primitive_name() {
-        let bundle = build_bundle(&[exec_source()], "0.13.0", DEFAULT_RELEASE_URL);
+        let bundle = build_bundle(&[exec_source()], &all_new(), DEFAULT_RELEASE_URL);
         assert_eq!(bundle.version, "0.13.0");
         assert_eq!(bundle.manifests.len(), 1);
         assert!(bundle.manifests.contains_key("exec-source"));
@@ -463,7 +625,7 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
 
     #[test]
     fn the_bundle_round_trips_through_toml() -> Result<(), Box<dyn std::error::Error>> {
-        let bundle = build_bundle(&[exec_source()], "0.13.0", DEFAULT_RELEASE_URL);
+        let bundle = build_bundle(&[exec_source()], &all_new(), DEFAULT_RELEASE_URL);
         let text = toml::to_string_pretty(&bundle)?;
         let parsed: ManifestBundle = toml::from_str(&text)?;
         assert_eq!(parsed, bundle);
@@ -472,7 +634,7 @@ targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
 
     #[test]
     fn the_index_round_trips_through_toml() -> Result<(), Box<dyn std::error::Error>> {
-        let index = build_index(&[exec_source()], "0.13.0");
+        let index = build_index(&[exec_source()], &all_new());
         let text = toml::to_string_pretty(&index)?;
         let parsed: Index = toml::from_str(&text)?;
         assert_eq!(parsed, index);

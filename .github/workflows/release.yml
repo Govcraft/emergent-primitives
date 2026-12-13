@@ -43,234 +43,110 @@ jobs:
       - run: deno lint
       - run: deno test -A --permit-no-files
 
-  build:
-    name: Build ${{ matrix.primitive }} for ${{ matrix.target }}
-    needs: [quality, quality-deno]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        primitive:
-          - audit-sink
-          - budget-handler
-          - exec-handler
-          - exec-sink
-          - exec-source
-          - http-source
-          - jev-handler
-          - llm-handler
-          - mcp-handler
-          - sandbox-handler
-          - stream-runner
-          - join-handler
-          - timer-handler
-          - once-handler
-        target:
-          - x86_64-unknown-linux-gnu
-          - aarch64-unknown-linux-gnu
-          - x86_64-apple-darwin
-          - aarch64-apple-darwin
-          # Windows not supported (Unix IPC)
-        include:
-          # Linux x86_64
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            ext: ''
-            archive: tar.gz
-            cross: false
-          # Linux aarch64
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            ext: ''
-            archive: tar.gz
-            cross: true
-          # macOS x86_64
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            ext: ''
-            archive: tar.gz
-            cross: false
-          # macOS aarch64 (Apple Silicon)
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            ext: ''
-            archive: tar.gz
-            cross: false
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Install cross
-        if: matrix.cross
-        run: cargo install cross --git https://github.com/cross-rs/cross
-
-      - name: Build (cross)
-        if: matrix.cross
-        run: |
-          cross build --release --target ${{ matrix.target }} -p ${{ matrix.primitive }}
-
-      - name: Build (native)
-        if: ${{ !matrix.cross }}
-        run: |
-          cargo build --release --target ${{ matrix.target }} -p ${{ matrix.primitive }}
-
-      - name: Package
-        shell: bash
-        env:
-          TAG_REF: ${{ github.ref }}
-          PRIMITIVE: ${{ matrix.primitive }}
-          TARGET: ${{ matrix.target }}
-        run: |
-          VERSION=${TAG_REF#refs/tags/v}
-          ARCHIVE_NAME="${PRIMITIVE}-${VERSION}-${TARGET}.tar.gz"
-          mkdir -p dist
-          cp "target/${TARGET}/release/${PRIMITIVE}" dist/
-          cd dist
-          tar -czvf "../${ARCHIVE_NAME}" "${PRIMITIVE}"
-          cd ..
-          sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256"
-          echo "ARCHIVE_NAME=${ARCHIVE_NAME}" >> "$GITHUB_ENV"
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.primitive }}-${{ matrix.target }}
-          path: |
-            *.tar.gz
-            *.sha256
-
-  build-deno:
-    name: Build ${{ matrix.primitive }} (Deno) for ${{ matrix.target }}
-    needs: [quality, quality-deno]
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        primitive:
-          - sse-sink
-          - topology-viewer
-          - websocket-handler
-        target:
-          - x86_64-unknown-linux-gnu
-          - aarch64-unknown-linux-gnu
-          - x86_64-apple-darwin
-          - aarch64-apple-darwin
-        include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-          - target: x86_64-apple-darwin
-            os: macos-latest
-          - target: aarch64-apple-darwin
-            os: macos-latest
-          - primitive: sse-sink
-            deno_extra: ""
-          - primitive: topology-viewer
-            deno_extra: "--include static"
-          - primitive: websocket-handler
-            deno_extra: ""
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
-
-      - name: Build
-        working-directory: primitives/${{ matrix.primitive }}
-        run: |
-          deno compile \
-            --allow-env --allow-read --allow-write --allow-net \
-            ${{ matrix.deno_extra }} \
-            --target ${{ matrix.target }} \
-            --output ${{ matrix.primitive }} \
-            main.ts
-
-      - name: Package
-        working-directory: primitives/${{ matrix.primitive }}
-        shell: bash
-        env:
-          TAG_REF: ${{ github.ref }}
-          PRIMITIVE: ${{ matrix.primitive }}
-          TARGET: ${{ matrix.target }}
-        run: |
-          VERSION=${TAG_REF#refs/tags/v}
-          ARCHIVE_NAME="${PRIMITIVE}-${VERSION}-${TARGET}.tar.gz"
-          tar -czvf "${ARCHIVE_NAME}" "${PRIMITIVE}"
-          sha256sum "${ARCHIVE_NAME}" > "${ARCHIVE_NAME}.sha256"
-          mv "${ARCHIVE_NAME}" "${ARCHIVE_NAME}.sha256" ../../
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.primitive }}-${{ matrix.target }}
-          path: |
-            *.tar.gz
-            *.sha256
-
-  manifests:
-    name: Generate index and manifests
-    needs: [quality, quality-deno]
+  plan:
+    name: Select changes and generate catalog
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      build: ${{ steps.select.outputs.build }}
+      base: ${{ steps.select.outputs.base }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Generate
-        run: cargo run -p xtask -- generate --tag "${{ github.ref }}" --out dist
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBUILD_ALL: ${{ vars.REBUILD_ALL }}
+        run: |
+          mkdir plan
+          base=""
+          if [[ "$REBUILD_ALL" != true ]]; then
+            base=$(gh release view --json tagName --jq .tagName)
+            gh release download "$base" -p manifests.toml -O plan/previous.toml
+          fi
+          python3 .github/scripts/release.py plan --base "$base" --out plan
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          cargo run --locked -p xtask -- generate --tag "$GITHUB_REF_NAME" --out dist --reuse-versions plan/reuse.toml
+          cp plan/reuse.toml dist/
+      - uses: actions/upload-artifact@v4
         with:
           name: registry-index
           path: dist/*.toml
+          if-no-files-found: error
+
+  build:
+    name: Build changed binaries for ${{ matrix.target }}
+    needs: [quality, quality-deno, plan]
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      TARGET: ${{ matrix.target }}
+      RUST_PACKAGES: ${{ join(matrix.rust, ' ') }}
+      DENO_PACKAGES: ${{ join(matrix.deno, ' ') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        if: env.RUST_PACKAGES != ''
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install cross
+        if: env.RUST_PACKAGES != '' && matrix.target == 'aarch64-unknown-linux-gnu'
+        run: cargo install cross --git https://github.com/cross-rs/cross
+      - uses: denoland/setup-deno@v2
+        if: env.DENO_PACKAGES != ''
+        with:
+          deno-version: v2.x
+      - name: Package changed primitives
+        shell: bash
+        run: bash .github/scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
 
   release:
-    name: Create Release
-    needs: [build, build-deno, manifests]
+    name: Verify and publish full catalog
+    needs: [quality, quality-deno, plan, build]
+    # A catalog-only release deliberately skips the build matrix.
+    if: >-
+      !cancelled() && needs.quality.result == 'success' &&
+      needs.quality-deno.result == 'success' && needs.plan.result == 'success' &&
+      (needs.build.result == 'success' ||
+       (needs.plan.outputs.build == 'false' && needs.build.result == 'skipped'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
-
     steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
-
-      - name: List artifacts
-        run: find artifacts -type f | head -50
-
-      - name: Create checksums file
+      - name: Copy unchanged archives and verify the complete release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ needs.plan.outputs.base }}
         run: |
-          cd artifacts
-          cat *.sha256 > checksums.txt
-          mv checksums.txt ..
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v2
+          python3 .github/scripts/release.py assemble --base "$BASE" --out artifacts --versions artifacts/reuse.toml
+      - uses: softprops/action-gh-release@v2
         with:
           files: |
             artifacts/*.tar.gz
             artifacts/*.sha256
             artifacts/index.toml
             artifacts/manifests.toml
-            checksums.txt
+            artifacts/checksums.txt
           generate_release_notes: true
-          fail_on_unmatched_files: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_unmatched_files: true
