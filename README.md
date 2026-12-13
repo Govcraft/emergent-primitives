@@ -962,8 +962,8 @@ cargo clippy --all-targets -- -D warnings
 Every marketplace primitive carries a `manifest.toml` next to its code. It is what
 `emergent marketplace list`, `info` and `install` read: the description, the
 message types, every flag, and the targets the release builds for. It holds no
-version and no checksums, because the release tag supplies the version and the
-release's `checksums.txt` supplies the checksums.
+version and no checksums. The catalog records the version that produced each
+binary. Each release supplies the checksums for every archive it carries.
 
 **Adding, renaming or removing a flag means editing that manifest in the same
 commit.** `cargo run -p xtask -- check --flags` builds each Rust primitive and
@@ -978,13 +978,6 @@ and nothing in this repository needs one: `cargo build` and `deno compile` both
 produce a self-contained binary, and the release ships those. `xtask check`
 rejects the field so it cannot come back by copy and paste.
 
-To see what a release will publish:
-
-```bash
-cargo run -p xtask -- check --flags
-cargo run -p xtask -- generate --tag v0.15.0 --out dist
-```
-
 ## Release
 
 The release workflow starts when a new version tag reaches GitHub.
@@ -992,11 +985,50 @@ Before tagging, check that the version in `Cargo.toml` matches the planned
 release, that CI passed on the merged code and that the tag is unused.
 Create a signed tag on the tested commit. Push only that tag.
 
-The workflow builds the 17 primitives for Linux and macOS on x86-64 and
-ARM64. Each archive has a SHA-256 sidecar. The release also includes
-`checksums.txt`, `index.toml` and `manifests.toml`. Verify those files and
-try a clean marketplace install before announcing the release. Engines
-from 0.14.0 onward read this catalog directly from GitHub Releases.
+The planner compares the checkout with the latest published tag. It checks
+runtime files and each Rust binary's resolved production dependencies,
+including local libraries, features and locked third-party versions. Changes
+to a shared library rebuild its consumers. A catalog version bump, new
+workspace member, README edit or test change alone leaves existing binaries
+alone. A new primitive or platform gets a fresh build.
+
+Up to four jobs build changed binaries, one job per target. Each job shares
+the Cargo target directory across builds. The Rust and Deno quality gates
+still run for every release. A catalog-only release skips all four packaging
+jobs. To refresh compilers, system dependencies or unpinned Deno dependencies,
+set the repository Actions variable `REBUILD_ALL` to `true` before tagging
+and clear it after the release. This also supports bootstrapping without
+a previous catalog.
+
+The index and bundle carry the catalog version at the top level. Each
+unchanged entry keeps its previous binary version and filename. Normal
+installs resolve that version directly. To support clients that pin the
+catalog tag, the workflow also copies each unchanged archive to the new
+release and compares its SHA-256 digest with the previous release's
+`checksums.txt`. Missing checksums, altered bytes and an incomplete archive
+set stop publication. This saves build work while retaining a full set of
+downloads on each release.
+
+### Preview a release
+
+Use a clean checkout with full tag history, Python 3.11 or newer, Cargo and
+the GitHub CLI. Set `tag` to the planned release. The preview writes to a
+temporary directory and publishes nothing.
+
+```bash
+tag=v0.16.0
+out=$(mktemp -d)
+base=$(gh release view --json tagName --jq .tagName)
+gh release download "$base" -p manifests.toml -O "$out/previous.toml"
+python3 -B .github/scripts/test_release.py
+python3 .github/scripts/release.py plan --base "$base" --out "$out"
+cargo run -p xtask -- check --flags
+cargo run -p xtask -- generate --tag "$tag" --out "$out" --reuse-versions "$out/reuse.toml"
+```
+
+After publication verify `index.toml`, `manifests.toml`, `checksums.txt` and
+a clean marketplace install. Engines from 0.14.0 onward read this catalog
+directly from GitHub Releases.
 
 ## License
 

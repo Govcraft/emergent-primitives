@@ -19,7 +19,7 @@ use std::process::Command;
 use anyhow::{Context, Result, bail};
 use clap::{Parser, Subcommand};
 
-use manifest::{DEFAULT_RELEASE_URL, SourceManifest};
+use manifest::{DEFAULT_RELEASE_URL, ReleaseVersions, SourceManifest};
 
 #[derive(Parser, Debug)]
 #[command(about = "Repository tasks for emergent-primitives")]
@@ -50,6 +50,10 @@ enum Task {
         /// Base URL the archives are downloaded from
         #[arg(long, value_name = "URL", default_value = DEFAULT_RELEASE_URL)]
         release_url: String,
+
+        /// Flat TOML file mapping unchanged primitive names to older archive versions
+        #[arg(long, value_name = "FILE")]
+        reuse_versions: Option<PathBuf>,
     },
 }
 
@@ -71,7 +75,8 @@ fn main() -> Result<()> {
             tag,
             out,
             release_url,
-        } => generate(&root, &tag, &out, &release_url),
+            reuse_versions,
+        } => generate(&root, &tag, &out, &release_url, reuse_versions.as_deref()),
     }
 }
 
@@ -183,22 +188,36 @@ fn cargo_help(root: &Path, name: &str) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
-fn generate(root: &Path, tag: &str, out: &Path, release_url: &str) -> Result<()> {
+fn generate(
+    root: &Path,
+    tag: &str,
+    out: &Path,
+    release_url: &str,
+    reuse_versions: Option<&Path>,
+) -> Result<()> {
     let primitives = load_primitives(root)?;
     let sources: Vec<SourceManifest> = primitives
         .into_iter()
         .map(|primitive| primitive.manifest)
         .collect();
     let version = manifest::version_from_tag(tag);
+    let reused = if let Some(path) = reuse_versions {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))?
+    } else {
+        Default::default()
+    };
+    let versions = ReleaseVersions::new(version, reused, &sources)?;
 
     std::fs::create_dir_all(out).with_context(|| format!("creating {}", out.display()))?;
 
-    let index = manifest::build_index(&sources, version);
+    let index = manifest::build_index(&sources, &versions);
     let index_path = out.join("index.toml");
     std::fs::write(&index_path, toml::to_string_pretty(&index)?)
         .with_context(|| format!("writing {}", index_path.display()))?;
 
-    let bundle = manifest::build_bundle(&sources, version, release_url);
+    let bundle = manifest::build_bundle(&sources, &versions, release_url);
     let bundle_path = out.join("manifests.toml");
     std::fs::write(&bundle_path, toml::to_string_pretty(&bundle)?)
         .with_context(|| format!("writing {}", bundle_path.display()))?;
