@@ -1,0 +1,18 @@
+[package]
+name = "budget-handler"
+description = "Gate model requests by recorded spend per durable key"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+acton-inference-accounting = "0.1.0"
+clap.workspace = true
+keyed-handler = { version = "0.15.0", path = "../keyed-handler" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

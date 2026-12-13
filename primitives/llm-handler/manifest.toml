@@ -1,0 +1,82 @@
+[primitive]
+name = "llm-handler"
+kind = "handler"
+description = "Run one model inference per message and publish text, tool calls and usage"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["ai", "llm", "ollama", "openai", "anthropic", "streaming"]
+
+[messages]
+subscribes = ["*"]
+publishes = ["llm.completed", "llm.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Input topic, repeatable"
+
+[[args]]
+name = "model"
+long = "model"
+required = true
+description = "Model name accepted by the provider"
+
+[[args]]
+name = "provider"
+long = "provider"
+required = false
+description = "Choose ollama (default), openai, anthropic or openai-compatible"
+
+[[args]]
+name = "base-url"
+long = "base-url"
+required = false
+description = "HTTP(S) API root, required for openai-compatible"
+
+[[args]]
+name = "max-tokens"
+long = "max-tokens"
+required = false
+description = "Output token limit (default 4096)"
+
+[[args]]
+name = "timeout"
+long = "timeout"
+short = "t"
+required = false
+description = "Inference deadline in milliseconds (default 120000)"
+
+[[args]]
+name = "max-concurrent"
+long = "max-concurrent"
+required = false
+description = "Maximum requests in flight (default 1)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = false
+description = "Completion topic (default llm.completed)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+short = "e"
+required = false
+description = "Failure topic (default llm.error)"
+
+[[args]]
+name = "stream-as"
+long = "stream-as"
+required = false
+description = "Stream incremental text on this additional topic (disabled by default)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

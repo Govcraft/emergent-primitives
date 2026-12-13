@@ -76,6 +76,7 @@ impl Store {
             );
             CREATE INDEX IF NOT EXISTS deadlines ON entries(deadline_ms)
                 WHERE deadline_ms IS NOT NULL;
+            CREATE TABLE IF NOT EXISTS receipts (id TEXT PRIMARY KEY) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS outbox (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 message TEXT NOT NULL
@@ -132,8 +133,14 @@ impl Store {
         state: &State,
         outputs: &[Message],
         max_keys: Option<usize>,
+        receipt: Option<&str>,
     ) -> Result<()> {
         let tx = self.db.transaction()?;
+        if let Some(id) = receipt
+            && tx.execute("INSERT OR IGNORE INTO receipts VALUES (?1)", [id])? == 0
+        {
+            return Ok(());
+        }
         let mut evicted = 0;
         match state {
             State::Keep => {}
@@ -230,21 +237,63 @@ mod tests {
     }
 
     #[test]
+    fn receipts_prevent_double_accounting_across_restart() -> Result<()> {
+        let dir = tempdir()?;
+        let path = dir.path().join("budget.db");
+        let key = json!(["team"]);
+        for spend in [1, 2] {
+            let mut store = Store::open(&path, "budget")?;
+            store.commit(
+                &key,
+                &State::Put(json!(spend), None),
+                &[Message::new("budget.recorded")],
+                None,
+                Some("same-id"),
+            )?;
+        }
+        let mut store = Store::open(&path, "budget")?;
+        assert_eq!(store.get(&key)?, Some(json!(1)));
+        let (id, _) = store.pending()?.ok_or("missing output")?;
+        store.ack(id)?;
+        assert!(store.pending()?.is_none());
+        Ok(())
+    }
+
+    #[test]
     fn failed_batch_rolls_back_eviction_state_and_prior_outputs() -> Result<()> {
         let dir = tempdir()?;
         let path = dir.path().join("state.db");
         let mut store = Store::open(&path, "once")?;
         let original = json!(["A"]);
         let new = json!(["B"]);
-        store.commit(&original, &State::Put(json!(1), Some(10)), &[], Some(1))?;
+        store.commit(
+            &original,
+            &State::Put(json!(1), Some(10)),
+            &[],
+            Some(1),
+            None,
+        )?;
         store.db.execute_batch(
             "CREATE TEMP TRIGGER fail_second BEFORE INSERT ON outbox
              WHEN (SELECT count(*) FROM outbox) = 1
              BEGIN SELECT RAISE(ABORT, 'second insert failed'); END;",
         )?;
         let outputs = [Message::new("once.first"), Message::new("once.changed")];
-        let result = store.commit(&new, &State::Put(json!(2), Some(5)), &outputs, Some(1));
+        let result = store.commit(
+            &new,
+            &State::Put(json!(2), Some(5)),
+            &outputs,
+            Some(1),
+            Some("replay"),
+        );
         assert!(result.is_err_and(|e| e.to_string().contains("second insert failed")));
+        assert_eq!(
+            store
+                .db
+                .query_row("SELECT count(*) FROM receipts", [], |row| row
+                    .get::<_, i64>(0))?,
+            0
+        );
         drop(store);
         let store = Store::open(&path, "once")?;
         assert_eq!(store.get(&original)?, Some(json!(1)));
@@ -265,8 +314,14 @@ mod tests {
             Message::new("timer.fired"),
             Message::new("timer.late"),
         ];
-        store.commit(&key, &State::Put(json!("armed"), None), &outputs[..2], None)?;
-        store.commit(&key, &State::Keep, &outputs[2..], None)?;
+        store.commit(
+            &key,
+            &State::Put(json!("armed"), None),
+            &outputs[..2],
+            None,
+            None,
+        )?;
+        store.commit(&key, &State::Keep, &outputs[2..], None, None)?;
         let (id, first) = store.pending()?.ok_or("missing first message")?;
         assert_eq!(first.id, outputs[0].id);
         drop(store);
@@ -283,7 +338,13 @@ mod tests {
         let mut store = Store::open(&path, "timer")?;
         assert!(store.pending()?.is_none());
         assert_eq!(store.get(&key)?, Some(json!("armed")));
-        store.commit(&key, &State::Remove, &[Message::new("timer.reset")], None)?;
+        store.commit(
+            &key,
+            &State::Remove,
+            &[Message::new("timer.reset")],
+            None,
+            None,
+        )?;
         store.ack(id)?;
         assert!(store.get(&key)?.is_none());
         assert!(store.pending()?.is_some());
@@ -299,15 +360,15 @@ mod tests {
         let b = json!([1]);
         let c = json!(["C"]);
         for key in [&a, &b, &a] {
-            store.commit(key, &State::Put(key.clone(), None), &[], Some(2))?;
+            store.commit(key, &State::Put(key.clone(), None), &[], Some(2), None)?;
         }
         drop(store);
         let mut store = Store::open(&path, "once")?;
         assert_eq!(store.get(&b)?, Some(b.clone()));
-        store.commit(&b, &State::Keep, &[], Some(1))?;
+        store.commit(&b, &State::Keep, &[], Some(1), None)?;
         assert_eq!(store.get(&a)?, Some(a.clone()));
         assert_eq!(store.get(&b)?, Some(b.clone()));
-        store.commit(&c, &State::Put(c.clone(), None), &[], Some(2))?;
+        store.commit(&c, &State::Put(c.clone(), None), &[], Some(2), None)?;
         assert_eq!(store.get(&b)?, None);
         assert_eq!(store.get(&a)?, Some(a));
         assert_eq!(store.get(&c)?, Some(c));
@@ -320,14 +381,14 @@ mod tests {
         let mut store = Store::open(&dir.path().join("state.db"), "timer")?;
         let a = json!(["A"]);
         let b = json!(["B"]);
-        store.commit(&a, &State::Put(json!(1), Some(20)), &[], None)?;
-        store.commit(&b, &State::Put(json!(2), Some(10)), &[], None)?;
+        store.commit(&a, &State::Put(json!(1), Some(20)), &[], None, None)?;
+        store.commit(&b, &State::Put(json!(2), Some(10)), &[], None, None)?;
         assert_eq!(store.next_due()?, Some((10, b.clone())));
-        store.commit(&b, &State::Put(json!(3), Some(u64::MAX)), &[], None)?;
+        store.commit(&b, &State::Put(json!(3), Some(u64::MAX)), &[], None, None)?;
         assert_eq!(store.next_due()?, Some((20, a.clone())));
-        store.commit(&a, &State::Remove, &[], None)?;
+        store.commit(&a, &State::Remove, &[], None, None)?;
         assert_eq!(store.next_due()?, Some((u64::MAX, b.clone())));
-        store.commit(&b, &State::Put(json!(4), None), &[], None)?;
+        store.commit(&b, &State::Put(json!(4), None), &[], None, None)?;
         assert_eq!(store.next_due()?, None);
         Ok(())
     }

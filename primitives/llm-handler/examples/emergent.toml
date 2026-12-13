@@ -1,0 +1,31 @@
+[engine]
+name = "local-inference"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+[[sources]]
+name = "webhook"
+path = "~/.local/share/emergent/primitives/bin/http-source"
+args = ["--host", "127.0.0.1", "--port", "8787", "--path", "/ask"]
+publishes = ["http.request"]
+
+[[handlers]]
+name = "extract-request"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "http.request", "--", "jq", "-c", ".body"]
+subscribes = ["http.request"]
+publishes = ["llm.requested", "request.error"]
+
+[[handlers]]
+name = "model"
+path = "~/.local/share/emergent/primitives/bin/llm-handler"
+args = ["-s", "llm.requested", "--model", "qwen3:4b-instruct", "--stream-as", "llm.tokens"]
+subscribes = ["llm.requested"]
+publishes = ["llm.completed", "llm.error", "llm.tokens"]
+
+[[sinks]]
+name = "answers"
+path = "~/.local/share/emergent/primitives/bin/sse-sink"
+args = ["--host", "127.0.0.1", "--port", "8788", "--stream-timeout-ms", "130000"]
+subscribes = ["llm.tokens", "llm.completed", "llm.error", "request.error"]

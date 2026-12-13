@@ -1,0 +1,116 @@
+[primitive]
+name = "budget-handler"
+kind = "handler"
+description = "Check a per-key inference budget before dispatch and record model usage in SQLite"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["ai", "inference", "budget", "cost", "sqlite"]
+
+[messages]
+subscribes = ["budget.requested", "llm.completed"]
+publishes = ["llm.requested", "budget.denied", "budget.recorded", "handler.error"]
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Scalar payload field for the budget key, repeatable in order"
+
+[[args]]
+name = "provider"
+long = "provider"
+required = true
+description = "Expected provider on every completion"
+
+[[args]]
+name = "model"
+long = "model"
+required = true
+description = "Expected model on every completion"
+
+[[args]]
+name = "limit-usd"
+long = "limit-usd"
+required = true
+description = "Spending cap per key in USD"
+
+[[args]]
+name = "input-per-mtok"
+long = "input-per-mtok"
+required = true
+description = "Uncached input rate in USD per million tokens"
+
+[[args]]
+name = "output-per-mtok"
+long = "output-per-mtok"
+required = true
+description = "Output rate in USD per million tokens"
+
+[[args]]
+name = "cache-read-per-mtok"
+long = "cache-read-per-mtok"
+required = false
+description = "Cache read rate in USD per million tokens, defaults to input rate"
+
+[[args]]
+name = "cache-creation-per-mtok"
+long = "cache-creation-per-mtok"
+required = false
+description = "Cache write rate in USD per million tokens, defaults to input rate"
+
+[[args]]
+name = "warn-at"
+long = "warn-at"
+required = false
+description = "Warning percentage, default 80 or use 0 to disable"
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = false
+description = "Request topic (default budget.requested)"
+
+[[args]]
+name = "record-on"
+long = "record-on"
+required = false
+description = "Usage topic (default llm.completed)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = false
+description = "Admitted requests (default llm.requested)"
+
+[[args]]
+name = "denied-as"
+long = "denied-as"
+required = false
+description = "Denied requests (default budget.denied)"
+
+[[args]]
+name = "recorded-as"
+long = "recorded-as"
+required = false
+description = "Usage updates (default budget.recorded)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Malformed inputs (default handler.error)"
+
+[[args]]
+name = "state"
+long = "state"
+required = false
+description = "SQLite database path, defaults to the user state directory"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

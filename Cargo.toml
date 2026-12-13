@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = [
+    "primitives/audit-sink",
+    "primitives/budget-handler",
     "primitives/exec-common",
     "primitives/exec-handler",
     "primitives/exec-sink",
@@ -9,14 +11,17 @@ members = [
     "primitives/jev-handler",
     "primitives/join-handler",
     "primitives/keyed-handler",
+    "primitives/llm-handler",
+    "primitives/mcp-handler",
     "primitives/once-handler",
+    "primitives/sandbox-handler",
     "primitives/stream-runner",
     "primitives/timer-handler",
     "xtask",
 ]
 
 [workspace.package]
-version = "0.14.0"
+version = "0.15.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/Govcraft/emergent-primitives"

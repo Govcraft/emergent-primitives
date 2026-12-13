@@ -1,0 +1,100 @@
+# Local demonstration. Use an empty working directory for the ledger and audit trail.
+# The USD rates are illustrative. Bind the account upstream of any untrusted input.
+[engine]
+name = "metered-tools"
+socket_path = "auto"
+api_port = 0
+enforce_declarations = "strict"
+
+[[sources]]
+name = "webhook"
+path = "~/.local/share/emergent/primitives/bin/http-source"
+args = ["--host", "127.0.0.1", "--port", "8787", "--path", "/ask"]
+publishes = ["http.request"]
+
+[[handlers]]
+name = "prepare"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "http.request", "--", "jq", "-c", '''
+  {prompt:.body.prompt, context:{account:"demo"}, sampling:{temperature:0},
+   tools:[{name:"weather", description:"Look up current weather by city",
+     input_schema:{type:"object",properties:{city:{type:"string"}},required:["city"]}}]}
+''']
+subscribes = ["http.request"]
+publishes = ["budget.requested", "request.error"]
+
+[[handlers]]
+name = "account"
+path = "~/.local/share/emergent/primitives/bin/budget-handler"
+args = ["--key", ".context.account", "--state", "./budget.db",
+        "--model", "qwen3:4b-instruct", "--provider", "ollama",
+        "--input-per-mtok", "1", "--output-per-mtok", "2", "--limit-usd", "0.01"]
+subscribes = ["budget.requested", "llm.completed"]
+publishes = ["llm.requested", "budget.denied", "budget.recorded", "handler.error"]
+
+[[handlers]]
+name = "model"
+path = "~/.local/share/emergent/primitives/bin/llm-handler"
+args = ["-s", "llm.requested", "--model", "qwen3:4b-instruct"]
+subscribes = ["llm.requested"]
+publishes = ["llm.completed", "llm.error"]
+
+# The model may suggest a call. Only one weather call is eligible.
+[[handlers]]
+name = "select-call"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "llm.completed", "--", "jq", "-c", '''
+  select(.stop_reason == "tool_use" and (.tool_calls | length) == 1)
+  | .context as $context | .tool_calls[0] | select(.name == "weather")
+  | . + {$context}
+''']
+subscribes = ["llm.completed"]
+publishes = ["weather.requested", "request.error"]
+
+# Validate and normalize the city using a fixed program in a fresh child.
+[[handlers]]
+name = "normalize"
+path = "~/.local/share/emergent/primitives/bin/sandbox-handler"
+args = ["-s", "weather.requested", "--tool", "weather", "--", "/usr/bin/jq", "-ce",
+        'select(.city | type == "string" and length > 0 and length <= 100) | {city:(.city | ascii_upcase)}']
+subscribes = ["weather.requested"]
+publishes = ["sandbox.completed", "sandbox.error"]
+
+[[handlers]]
+name = "map-arguments"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "sandbox.completed", "--", "jq", "-c", "{id,name,arguments:.result,context}"]
+subscribes = ["sandbox.completed"]
+publishes = ["mcp.requested", "request.error"]
+
+# A tiny stdio MCP fixture with synthetic data keeps the example offline.
+# For a real weather service, replace --command and --arg options with --url.
+[[handlers]]
+name = "weather"
+path = "~/.local/share/emergent/primitives/bin/mcp-handler"
+args = ["-s", "mcp.requested", "--allow-tool", "weather", "--command", "jq",
+        "--arg=-c", "--arg=--unbuffered", "--arg", '''
+  select(has("id")) | {jsonrpc:"2.0", id, result:(
+    if .method == "initialize" then
+      {protocolVersion:.params.protocolVersion,capabilities:{tools:{}},serverInfo:{name:"demo",version:"1"}}
+    elif .method == "tools/call" and .params.name == "weather" then
+      {content:[{type:"text",text:(.params.arguments.city + " demo forecast, clear skies")}]}
+    else {} end)}
+''']
+subscribes = ["mcp.requested"]
+publishes = ["mcp.completed", "mcp.error"]
+
+[[sinks]]
+name = "trail"
+path = "~/.local/share/emergent/primitives/bin/audit-sink"
+args = ["--path", "./audit.jsonl", "--redact-key", "text", "--redact-key", "prompt",
+        "-s", "budget.recorded", "-s", "budget.denied", "-s", "sandbox.completed",
+        "-s", "mcp.completed", "-s", "llm.error", "-s", "sandbox.error", "-s", "mcp.error", "-s", "request.error", "-s", "handler.error"]
+subscribes = ["budget.recorded", "budget.denied", "sandbox.completed", "mcp.completed", "llm.error", "sandbox.error", "mcp.error", "request.error", "handler.error"]
+
+[[sinks]]
+name = "answers"
+path = "~/.local/share/emergent/primitives/bin/sse-sink"
+args = ["--host", "127.0.0.1", "--port", "8788"]
+subscribes = ["budget.recorded", "budget.denied", "llm.completed", "sandbox.completed",
+              "mcp.completed", "llm.error", "sandbox.error", "mcp.error", "request.error", "handler.error"]

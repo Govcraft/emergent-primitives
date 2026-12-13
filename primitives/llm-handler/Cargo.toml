@@ -1,0 +1,25 @@
+[package]
+name = "llm-handler"
+description = "Perform one model inference per Emergent message and publish text, tool calls and usage"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+acton-llm = "0.1.0"
+clap.workspace = true
+emergent-client.workspace = true
+exec-common = { version = "0.15.0", path = "../exec-common" }
+futures-util = "0.3.34"
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+url = "2.5.9"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+axum.workspace = true

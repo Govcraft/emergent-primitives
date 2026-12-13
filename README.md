@@ -15,9 +15,27 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`timer-handler`](primitives/timer-handler/) | handler | Arm, extend or cancel a deadline per key |
 | [`once-handler`](primitives/once-handler/) | handler | Forward the first occurrence of a key within a fixed window |
 | [`jev-handler`](primitives/jev-handler/) | handler | Ask TypeSafe System One typed questions about event payloads |
+| [`llm-handler`](primitives/llm-handler/) | handler | Run one inference and publish text, usage and proposed tool calls |
+| [`budget-handler`](primitives/budget-handler/) | handler | Admit requests against recorded spend and price usage per key |
+| [`sandbox-handler`](primitives/sandbox-handler/) | handler | Run a fixed JSON tool in an isolated child process |
+| [`mcp-handler`](primitives/mcp-handler/) | handler | Discover or invoke allowed tools on an MCP server |
+| [`audit-sink`](primitives/audit-sink/) | sink | Record redacted events in a verifiable hash chain |
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## New in 0.15.0
+
+Build a model workflow from five independent primitives. Start with just
+`llm-handler` for [a streaming local Qwen example](primitives/llm-handler/).
+For a [metered tool call](primitives/llm-handler/examples/tools.toml),
+`budget-handler` admits the prompt, `llm-handler` proposes a tool call,
+a selector routes it through `sandbox-handler` and `mcp-handler`, and
+`audit-sink` records the outcomes. The workflow controls each step.
+
+```sh
+emergent marketplace install llm-handler budget-handler sandbox-handler mcp-handler audit-sink
+```
 
 ## New in 0.14.0
 
@@ -964,7 +982,7 @@ To see what a release will publish:
 
 ```bash
 cargo run -p xtask -- check --flags
-cargo run -p xtask -- generate --tag v0.14.0 --out dist
+cargo run -p xtask -- generate --tag v0.15.0 --out dist
 ```
 
 ## Release
@@ -974,7 +992,7 @@ Before tagging, check that the version in `Cargo.toml` matches the planned
 release, that CI passed on the merged code and that the tag is unused.
 Create a signed tag on the tested commit. Push only that tag.
 
-The workflow builds the 12 primitives for Linux and macOS on x86-64 and
+The workflow builds the 17 primitives for Linux and macOS on x86-64 and
 ARM64. Each archive has a SHA-256 sidecar. The release also includes
 `checksums.txt`, `index.toml` and `manifests.toml`. Verify those files and
 try a clean marketplace install before announcing the release. Engines
