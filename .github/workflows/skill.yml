@@ -1,0 +1,33 @@
+name: Emergent skill
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Verify and package skill
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Govcraft/emergent
+          ref: d994e193cdae647483608306f587f524a732180e
+          path: skill-source
+          sparse-checkout: skills/emergent
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -B .github/scripts/test_skill.py
+      - run: python3 -B .github/scripts/skill.py skill-source/skills/emergent --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emergent-skill
+          path: dist/emergent-skill.zip*
+          if-no-files-found: error

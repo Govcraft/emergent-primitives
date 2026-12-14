@@ -198,7 +198,7 @@ fn status_failure(attempt: &Attempt, attempts: u32) -> RequestFailure {
         status: attempt.status,
         attempts,
         body: attempt.body.clone(),
-        detail: extract_detail(&attempt.body),
+        detail: extract_detail(&attempt.body).map(Box::new),
         request_id: attempt.request_id.clone(),
     };
 

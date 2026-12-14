@@ -77,6 +77,14 @@ class ReleaseTests(unittest.TestCase):
             self.assertEqual(jobs[0]["rust"], ["a"])
             self.assertEqual(jobs[1]["deno"], ["b"])
 
+    def test_macos_runner_preserves_both_apple_targets(self):
+        targets = ["x86_64-apple-darwin", "aarch64-apple-darwin"]
+        _, jobs = select({"a": ("rust", targets)}, {}, {}, {})
+        self.assertEqual(
+            {job["target"]: job["os"] for job in jobs},
+            {target: "macos-15-intel" for target in targets},
+        )
+
     def test_reused_checksums_and_complete_archive_set(self):
         root = self.root
         old = root / archive("a", "1.0.0", TARGET)

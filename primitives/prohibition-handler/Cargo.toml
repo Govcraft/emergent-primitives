@@ -1,0 +1,13 @@
+[package]
+name = "prohibition-handler"
+description = "Find prohibitions for a proposed action"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+assessment-common = { version = "0.16.0", path = "../assessment-common" }
+
+[lints]
+workspace = true

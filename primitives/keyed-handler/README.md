@@ -1,7 +1,7 @@
 # Durable handler runtime
 
-[`join-handler`](../join-handler/), [`timer-handler`](../timer-handler/) and
-[`once-handler`](../once-handler/) use this private library. Each binary
+[`join-handler`](../join-handler/), [`timer-handler`](../timer-handler/),
+[`obligation-handler`](../obligation-handler/) and [`once-handler`](../once-handler/) use this private library. Each binary
 defines its own CLI and transitions. A single Acton Reactive 10 actor owns
 the SQLite connection, processes one transition at a time and schedules the
 earliest deadline. A wake checks the current record, so a cancelled or
@@ -20,7 +20,7 @@ Declare each input in `subscribes` and each output in `publishes`, including
 the default error topic `handler.error` or its replacement. Use
 `--changed-as` for intermediate notifications. A topic cannot be both input
 and output for one instance. Each output copies the triggering payload,
-replaces the reserved `join`, `timer` or `once` field, preserves correlation
+replaces the reserved `join`, `timer`, `assessment` or `once` field, preserves correlation
 and names the triggering message as its cause. Non-object payloads appear
 under `input`.
 

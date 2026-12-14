@@ -1,0 +1,16 @@
+[package]
+name = "cedar-handler"
+description = "Evaluate Cedar authorization and distinguish default denial from explicit forbids"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+assessment-common = { version = "0.16.0", path = "../assessment-common" }
+cedar-policy = "4.15.0"
+clap.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

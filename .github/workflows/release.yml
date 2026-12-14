@@ -9,6 +9,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  skill:
+    uses: ./.github/workflows/skill.yml
+
   quality:
     name: Quality Gate
     runs-on: ubuntu-latest
@@ -115,10 +118,11 @@ jobs:
 
   release:
     name: Verify and publish full catalog
-    needs: [quality, quality-deno, plan, build]
+    needs: [quality, quality-deno, plan, build, skill]
     # A catalog-only release deliberately skips the build matrix.
     if: >-
-      !cancelled() && needs.quality.result == 'success' &&
+      !cancelled() && needs.skill.result == 'success' &&
+      needs.quality.result == 'success' &&
       needs.quality-deno.result == 'success' && needs.plan.result == 'success' &&
       (needs.build.result == 'success' ||
        (needs.plan.outputs.build == 'false' && needs.build.result == 'skipped'))
@@ -139,14 +143,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ needs.plan.outputs.base }}
         run: |
+          (cd artifacts && sha256sum -c emergent-skill.zip.sha256)
           python3 .github/scripts/release.py assemble --base "$BASE" --out artifacts --versions artifacts/reuse.toml
       - uses: softprops/action-gh-release@v2
         with:
           files: |
             artifacts/*.tar.gz
             artifacts/*.sha256
+            artifacts/emergent-skill.zip
             artifacts/index.toml
             artifacts/manifests.toml
             artifacts/checksums.txt
+          body: |
+            Download `emergent-skill.zip` and `emergent-skill.zip.sha256` for the matching agent skill.
+            Verify with `sha256sum -c emergent-skill.zip.sha256`, then extract the ZIP into your skills directory.
           generate_release_notes: true
           fail_on_unmatched_files: true

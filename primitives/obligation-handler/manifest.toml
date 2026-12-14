@@ -1,0 +1,103 @@
+[primitive]
+name = "obligation-handler"
+kind = "handler"
+description = "Track duties through fulfillment, release, missed deadlines and late evidence"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["deontic", "obligation", "deadline"]
+
+[messages]
+subscribes = ["duty.assigned", "action.observed", "duty.waived", "action.proposed"]
+publishes = ["obligation.opened", "obligation.assessed", "obligation.fulfilled", "obligation.released", "obligation.violated", "obligation.late", "handler.error"]
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Business key path (repeatable), automatically scoped by principal, action and resource"
+
+[[args]]
+name = "open-on"
+long = "open-on"
+required = true
+description = "Duty creation topic"
+
+[[args]]
+name = "fulfill-on"
+long = "fulfill-on"
+required = true
+description = "Topic carrying evidence of completion"
+
+[[args]]
+name = "within-ms"
+long = "within-ms"
+required = true
+description = "Time to complete a duty in milliseconds"
+
+[[args]]
+name = "state"
+long = "state"
+required = false
+description = "Path to the SQLite database for this instance"
+
+[[args]]
+name = "release-on"
+long = "release-on"
+required = false
+description = "Topic for authorized releases"
+
+[[args]]
+name = "check-on"
+long = "check-on"
+required = false
+description = "Topic for read-only status requests"
+
+[[args]]
+name = "opened-as"
+long = "opened-as"
+required = false
+description = "Duty opened topic"
+
+[[args]]
+name = "assessed-as"
+long = "assessed-as"
+required = false
+description = "Duty status topic"
+
+[[args]]
+name = "released-as"
+long = "released-as"
+required = false
+description = "Released duty topic"
+
+[[args]]
+name = "fulfilled-as"
+long = "fulfilled-as"
+required = false
+description = "On-time completion topic"
+
+[[args]]
+name = "late-as"
+long = "late-as"
+required = false
+description = "Late completion topic"
+
+[[args]]
+name = "violated-as"
+long = "violated-as"
+required = false
+description = "Missed deadline topic"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Invalid input topic (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
