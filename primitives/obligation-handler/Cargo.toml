@@ -1,0 +1,16 @@
+[package]
+name = "obligation-handler"
+description = "Track duties through fulfillment, release, missed deadlines and late evidence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+clap.workspace = true
+keyed-handler = { version = "0.16.0", path = "../keyed-handler" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

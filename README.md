@@ -14,6 +14,11 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`join-handler`](primitives/join-handler/) | handler | Wait for distinct results per key and send partial results to a separate topic |
 | [`timer-handler`](primitives/timer-handler/) | handler | Arm, extend or cancel a deadline per key |
 | [`once-handler`](primitives/once-handler/) | handler | Forward the first occurrence of a key within a fixed window |
+| [`cedar-handler`](primitives/cedar-handler/) | handler | Evaluate a Cedar authorization request |
+| [`permission-handler`](primitives/permission-handler/) | handler | Identify rules that explicitly permit an action |
+| [`prohibition-handler`](primitives/prohibition-handler/) | handler | Identify rules that forbid an action |
+| [`obligation-handler`](primitives/obligation-handler/) | handler | Track assignments, deadlines, waivers and evidence of completion |
+| [`violation-handler`](primitives/violation-handler/) | handler | Detect prohibited acts from observations |
 | [`jev-handler`](primitives/jev-handler/) | handler | Ask TypeSafe System One typed questions about event payloads |
 | [`llm-handler`](primitives/llm-handler/) | handler | Run one inference and publish text, usage and proposed tool calls |
 | [`budget-handler`](primitives/budget-handler/) | handler | Admit requests against recorded spend and price usage per key |
@@ -23,6 +28,14 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## Authorization and duties
+
+An editor can have access to publish a report while an embargo is in force.
+Use [independent assessments](primitives/assessment-common/) to retain the
+authorization, permission, prohibition and current duty. Subscribe to
+actual publication records to detect breaches. A missed deadline can open
+a second duty to report the delay.
 
 ## New in 0.15.0
 

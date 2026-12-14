@@ -1,0 +1,62 @@
+[primitive]
+name = "cedar-handler"
+kind = "handler"
+description = "Evaluate Cedar authorization and distinguish default denial from explicit forbids"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["authorization", "cedar", "policy"]
+
+[messages]
+subscribes = ["action.proposed"]
+publishes = ["authorization.granted", "authorization.denied", "handler.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Trusted input topic (repeatable)"
+
+[[args]]
+name = "policies"
+long = "policies"
+required = true
+description = "Static Cedar policy file"
+
+[[args]]
+name = "schema"
+long = "schema"
+required = true
+description = "Human-readable Cedar schema"
+
+[[args]]
+name = "entities"
+long = "entities"
+required = true
+description = "Trusted entity data in JSON"
+
+[[args]]
+name = "permit-as"
+long = "permit-as"
+required = false
+description = "Topic for authorized requests"
+
+[[args]]
+name = "deny-as"
+long = "deny-as"
+required = false
+description = "Topic for denied requests"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Invalid input topic (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

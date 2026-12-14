@@ -134,7 +134,7 @@ pub struct HttpFailure {
     /// It arrives as an array for a FastAPI-style validation error and as an
     /// object for a single-cause error such as a 402; both are carried through
     /// as JSON rather than left buried in the raw body.
-    pub detail: Option<serde_json::Value>,
+    pub detail: Option<Box<serde_json::Value>>,
     /// The `x-typesafe-request-id` response header, when present.
     pub request_id: Option<String>,
 }
@@ -267,7 +267,7 @@ impl RequestFailure {
     /// The structured `detail` of a validation error body, when the API sent one.
     #[must_use]
     pub fn detail(&self) -> Option<&serde_json::Value> {
-        self.http().and_then(|http| http.detail.as_ref())
+        self.http().and_then(|http| http.detail.as_deref())
     }
 
     /// The shared status-failure fields, for the variants that carry them.

@@ -1,0 +1,44 @@
+[primitive]
+name = "prohibition-handler"
+kind = "handler"
+description = "Find prohibitions for a proposed action"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["deontic", "prohibition", "rules"]
+
+[messages]
+subscribes = ["action.proposed"]
+publishes = ["prohibition.assessed", "handler.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Trusted input topic (repeatable)"
+
+[[args]]
+name = "norms"
+long = "norms"
+required = true
+description = "JSON file of explicit rules"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = true
+description = "Topic for findings"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Invalid input topic (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

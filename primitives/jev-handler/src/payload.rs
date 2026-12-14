@@ -158,7 +158,7 @@ mod tests {
             status,
             attempts: 4,
             body: r#"{"detail":[{"type":"missing","loc":["body","questions","q","criteria"],"msg":"Field required"}]}"#.to_string(),
-            detail: extract_detail(r#"{"detail":[{"type":"missing","loc":["body","questions","q","criteria"],"msg":"Field required"}]}"#),
+            detail: extract_detail(r#"{"detail":[{"type":"missing","loc":["body","questions","q","criteria"],"msg":"Field required"}]}"#).map(Box::new),
             request_id: Some("req_zz".to_string()),
         }
     }
@@ -174,7 +174,7 @@ mod tests {
             status: 402,
             attempts: 1,
             body: BILLING_BODY.to_string(),
-            detail: extract_detail(BILLING_BODY),
+            detail: extract_detail(BILLING_BODY).map(Box::new),
             request_id: Some("req_billing".to_string()),
         }
     }
