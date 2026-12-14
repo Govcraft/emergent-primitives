@@ -148,7 +148,7 @@ def select(current, old, new, previous):
                 target,
                 {
                     "target": target,
-                    "os": "macos-latest" if "apple" in target else "ubuntu-latest",
+                    "os": "macos-15-intel" if "apple" in target else "ubuntu-latest",
                     "rust": [],
                     "deno": [],
                 },
