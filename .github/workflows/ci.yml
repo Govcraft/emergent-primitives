@@ -11,6 +11,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  skill:
+    uses: ./.github/workflows/skill.yml
+
   check:
     name: Check
     runs-on: ubuntu-latest

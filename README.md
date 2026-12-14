@@ -29,13 +29,35 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
-## Authorization and duties
+## New in 0.16.0
 
 An editor can have access to publish a report while an embargo is in force.
 Use [independent assessments](primitives/assessment-common/) to retain the
 authorization, permission, prohibition and current duty. Subscribe to
 actual publication records to detect breaches. A missed deadline can open
 a second duty to report the delay.
+
+### Agent skill
+
+[Marketplace releases](https://github.com/Govcraft/emergent-primitives/releases)
+include `emergent-skill.zip` with one `emergent/` directory. Download its
+`.sha256` sidecar, run `sha256sum -c emergent-skill.zip.sha256` and extract
+the ZIP into your agent's skills directory. This archive is independent of
+the platform binaries.
+
+The [source skill](https://github.com/Govcraft/emergent/tree/main/skills/emergent)
+lives in the engine repository. When changing a manifest, update the usage
+section in `references/primitives.md` and run the following from this checkout
+with Python 3.11 or newer.
+
+```sh
+python3 .github/scripts/skill.py ../emergent/skills/emergent --update
+python3 .github/scripts/skill.py ../emergent/skills/emergent --out dist
+```
+
+Land the skill changes in Govcraft/emergent and pin that commit in
+`.github/workflows/skill.yml`. CI and releases check the pinned copy against
+every manifest. Skill-only changes leave the binary build plan unchanged.
 
 ## New in 0.15.0
 
