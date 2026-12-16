@@ -13,8 +13,8 @@ events from another MCP server or [mcp-handler](../mcp-handler/) to call its too
 
 ## Grant the handler access
 
-Build with `cargo build --release --locked -p mcp-server`. Use an engine
-build with private `EventReplay` support. Released engine 0.16.0 lacks it.
+Use Emergent 0.17.0 or later with private `EventReplay` support. Install
+with `emergent marketplace install mcp-server`.
 Merge these settings into the existing topology, replacing the paths and the
 Cedar principal. Keep only the topics every client of this endpoint may read.
 
@@ -150,6 +150,12 @@ Retention, a reset database or the optional `maxAgeMs` replay bound can cause
 a gap. Reconcile with authoritative state on `truncated: true`. The stream
 stays active. A replay bound never discards a new live commit.
 
+The age limit bounds time. It cannot cap the number of qualifying events.
+The [replay check](examples/bridge.py#L527-L586) recovers 134 events with
+timestamps spanning 134 ms under a one-minute limit. Filter upstream and
+use [threshold-handler](../threshold-handler/) to combine a burst into a
+single alert when individual records do not need a response.
+
 ## Track response duties
 
 The handler publishes `agent.subscribed`, `agent.unsubscribed` and
@@ -175,7 +181,7 @@ includes the complete declarations.
    to escalate after a grace period. Cancel the timer on `obligation.late`
    with the same case and principal.
 
-For a future telemetry source, [Claude Code tool results](https://code.claude.com/docs/en/monitoring-usage#tool-result-event)
+Use [otel-source](../otel-source/) to receive telemetry. [Claude Code tool results](https://code.claude.com/docs/en/monitoring-usage#tool-result-event)
 carry a `tool_use_id` that also appears in
 [PostToolUse hooks](https://code.claude.com/docs/en/hooks#posttooluse).
 A trusted hook can record the tool call ID, the proposal receipt ID and

@@ -7,6 +7,7 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | Name | Kind | Description |
 |------|------|-------------|
 | [`http-source`](primitives/http-source/) | source | HTTP webhook receiver |
+| [`otel-source`](primitives/otel-source/) | source | Receive OTLP/HTTP logs, spans and metric points on loopback |
 | [`exec-source`](primitives/exec-source/) | source | Execute shell commands and emit output as events |
 | [`exec-handler`](primitives/exec-handler/) | handler | Pipe event payloads through any executable and publish results |
 | [`exec-sink`](primitives/exec-sink/) | sink | Pipe event payloads through any executable (fire-and-forget) |
@@ -32,14 +33,26 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
-## Serve Emergent to Claude Code
+## New in 0.17.0
 
-A [local MCP server](primitives/mcp-server/) lets Claude subscribe to
-approved topics, fetch event bodies, trace causes and propose actions.
-Build it with a replay-enabled engine. The released 0.16.0 engine lacks
-the private replay interface.
+### Connect Claude Code to a running workflow
 
-## Unreleased (0.17.0)
+Run [`mcp-server`](primitives/mcp-server/) as a managed handler with
+Emergent 0.17.0 or later. Expose only approved topics and let a local client
+subscribe, fetch an event, trace its causes and propose an action. A private
+checkpoint lets the client catch up after a restart. The topology retains
+control over authorization and execution.
+
+### Turn telemetry into alerts
+
+[`otel-source`](primitives/otel-source/) receives OpenTelemetry logs, spans
+and metric points over HTTP on loopback. It drops log bodies and copies
+only the attributes you select. In the
+[agent events example](https://github.com/Govcraft/emergent/blob/main/docs/primitives/agent-events.md),
+two distinct failed tool calls lead to a single MCP alert. You can run
+the check locally without a Claude account.
+
+### Watch upstream services
 
 - [`mcp-source`](primitives/mcp-source/) receives SEP-3415 events by polling,
   push stream or signed webhook. Send replay gaps and errors to separate
@@ -50,17 +63,10 @@ the private replay interface.
   with `--idle-timeout-ms`. The default leaves idle detection off.
 
 The [local issue tracker](https://github.com/Govcraft/emergent/blob/main/docs/primitives/mcp-events.md)
-turns two distinct issues into one alert. To try it with Emergent 0.16.0
-before the marketplace release, build the three binaries from this checkout.
-
-```sh
-cargo build --locked -p mcp-source -p threshold-handler -p exec-sink
-```
-
-In a copy of the [example directory](https://github.com/Govcraft/emergent/tree/main/config/examples/mcp-events),
-set the three `path` values in `emergent.toml` to the absolute paths of the
-binaries in `target/debug`. Run `emergent --config emergent.toml --log-stdout`
-from that directory. Each run appends one line to `alerts.jsonl`.
+turns two distinct issues into one alert. It uses `mcp-source`,
+`threshold-handler` and `exec-sink` with a Python 3 tracker. Each run
+appends one line to `alerts.jsonl`. See the [release notes](docs/releases/0.17.0.md)
+for the upgrade path.
 
 ## New in 0.16.0
 
