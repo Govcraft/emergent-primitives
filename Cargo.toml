@@ -15,6 +15,7 @@ members = [
     "primitives/keyed-handler",
     "primitives/llm-handler",
     "primitives/mcp-handler",
+    "primitives/mcp-server",
     "primitives/mcp-source",
     "primitives/obligation-handler",
     "primitives/once-handler",

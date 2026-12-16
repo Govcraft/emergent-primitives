@@ -25,11 +25,19 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`budget-handler`](primitives/budget-handler/) | handler | Admit requests against recorded spend and price usage per key |
 | [`sandbox-handler`](primitives/sandbox-handler/) | handler | Run a fixed JSON tool in an isolated child process |
 | [`mcp-handler`](primitives/mcp-handler/) | handler | Discover or invoke allowed tools on an MCP server |
+| [`mcp-server`](primitives/mcp-server/) | handler | Expose approved events, replay and action proposals to local MCP clients |
 | [`mcp-source`](primitives/mcp-source/) | source | Receive MCP events by polling, push stream or signed webhook |
 | [`audit-sink`](primitives/audit-sink/) | sink | Record redacted events in a verifiable hash chain |
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## Serve Emergent to Claude Code
+
+A [local MCP server](primitives/mcp-server/) lets Claude subscribe to
+approved topics, fetch event bodies, trace causes and propose actions.
+Build it with a replay-enabled engine. The released 0.16.0 engine lacks
+the private replay interface.
 
 ## Unreleased (0.17.0)
 

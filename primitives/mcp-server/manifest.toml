@@ -1,0 +1,43 @@
+[primitive]
+name = "mcp-server"
+kind = "handler"
+description = "Expose approved Emergent events and action proposals to local MCP clients"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["mcp", "events", "stdio", "agents", "replay"]
+
+[messages]
+subscribes = ["triage.confident", "authorization.granted"]
+publishes = ["action.proposed", "agent.subscribed", "agent.unsubscribed", "agent.delivered", "agent.disconnected"]
+
+[[args]]
+name = "socket"
+long = "socket"
+required = true
+description = "Unix socket in a private directory shared with the local stdio relay"
+
+[[args]]
+name = "principal"
+long = "principal"
+required = false
+description = "Cedar principal assigned by the operator, required in managed mode"
+
+[[args]]
+name = "stdio"
+long = "stdio"
+required = false
+description = "Relay one local MCP session to the managed endpoint"
+
+[[args]]
+name = "checkpoint"
+long = "checkpoint"
+required = false
+description = "Private per-client cursor file for --stdio"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]
