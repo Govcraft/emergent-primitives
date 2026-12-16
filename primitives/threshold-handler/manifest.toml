@@ -1,0 +1,80 @@
+[primitive]
+name = "threshold-handler"
+kind = "handler"
+description = "Report each rising count or growth threshold crossing per key in adjacent sliding windows"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["streaming", "aggregation", "thresholds", "windows"]
+
+[messages]
+subscribes = ["traffic.observed"]
+publishes = ["traffic.surged", "handler.error"]
+
+[[args]]
+name = "subscribe"
+short = "s"
+long = "subscribe"
+required = true
+description = "Exact input topic"
+
+[[args]]
+name = "key"
+long = "key"
+required = true
+description = "Path to a scalar group key, repeated in order for a composite key"
+
+[[args]]
+name = "item-key"
+long = "item-key"
+required = false
+description = "Path to a distinct contributor per group and window (default counts every item)"
+
+[[args]]
+name = "window-ms"
+long = "window-ms"
+required = true
+description = "Width of each of the two adjacent processing-time windows in milliseconds"
+
+[[args]]
+name = "min-count"
+long = "min-count"
+required = true
+description = "Minimum count in the current window"
+
+[[args]]
+name = "growth-factor"
+long = "growth-factor"
+required = false
+description = "Also require at least this multiple of the previous count (positive decimal, up to six fractional digits)"
+
+[[args]]
+name = "items"
+long = "items"
+required = false
+description = "Path to an array in each payload, such as .frames (default uses the whole payload as an item or array)"
+
+[[args]]
+name = "stream-timeout-ms"
+long = "stream-timeout-ms"
+required = false
+description = "Consume indexed SDK streams only, tracking separate windows per stream with this idle timeout (default ordinary messages)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = true
+description = "Topic for rising crossings"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Topic for invalid inputs and stream discontinuities (default handler.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

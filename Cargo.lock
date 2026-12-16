@@ -3564,6 +3564,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "threshold-handler"
+version = "0.16.0"
+dependencies = [
+ "clap",
+ "emergent-client",
+ "keyed-handler",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "time"
 version = "0.3.47"
 source = "registry+https://github.com/rust-lang/crates.io-index"

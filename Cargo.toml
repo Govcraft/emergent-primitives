@@ -21,6 +21,7 @@ members = [
     "primitives/prohibition-handler",
     "primitives/sandbox-handler",
     "primitives/stream-runner",
+    "primitives/threshold-handler",
     "primitives/timer-handler",
     "primitives/violation-handler",
     "xtask",
