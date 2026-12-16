@@ -2,6 +2,9 @@
 
 Discover tools or run one tool call per message on a trusted MCP server. The handler uses [acton-mcp](https://crates.io/crates/acton-mcp) and opens a fresh session for each accepted request. Set the server and allowlist at startup. An incoming message cannot supply a command, URL or credentials.
 
+Use [mcp-source](../mcp-source/) for long-lived SEP-3415 subscriptions.
+It can publish events, replay gaps and errors for a workflow to handle.
+
 ## Configure a server
 
 For a local stdio server, use a trusted executable and pass each argument separately. The child inherits the handler's environment and permissions. Limit both to what the server needs.

@@ -1,0 +1,126 @@
+[primitive]
+name = "mcp-source"
+kind = "source"
+description = "Receive MCP events by polling, push stream or signed webhook"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["mcp", "events", "webhooks", "stdio", "http"]
+
+[messages]
+publishes = ["mcp.event", "mcp.gap", "mcp.error"]
+
+[[args]]
+name = "command"
+long = "command"
+required = false
+description = "Trusted stdio MCP executable, mutually exclusive with --url"
+
+[[args]]
+name = "arg"
+long = "arg"
+required = false
+description = "One literal argument for --command, repeat as --arg=VALUE"
+
+[[args]]
+name = "url"
+long = "url"
+required = false
+description = "Streamable HTTP(S) MCP endpoint, required unless --command is set"
+
+[[args]]
+name = "auth-token-env"
+long = "auth-token-env"
+required = false
+description = "Environment variable containing the HTTP bearer token"
+
+[[args]]
+name = "list-events"
+long = "list-events"
+required = false
+description = "Print the server event catalog as JSON and exit without an engine"
+
+[[args]]
+name = "event"
+long = "event"
+required = false
+description = "Exact event name from events/list, required unless --list-events is set"
+
+[[args]]
+name = "arguments"
+long = "arguments"
+required = false
+description = "Subscription arguments as a JSON object (default {})"
+
+[[args]]
+name = "mode"
+long = "mode"
+required = false
+description = "Delivery preference, auto (prefer push, then poll), poll, push or webhook"
+
+[[args]]
+name = "max-age-ms"
+long = "max-age-ms"
+required = false
+description = "Maximum replay age in milliseconds on resumption"
+
+[[args]]
+name = "max-events"
+long = "max-events"
+required = false
+description = "Requested maximum number of events per poll"
+
+[[args]]
+name = "poll-floor-ms"
+long = "poll-floor-ms"
+required = false
+description = "Minimum interval between polls while caught up (default 1000 ms)"
+
+[[args]]
+name = "cursor-file"
+long = "cursor-file"
+required = false
+description = "Private file for the last acknowledged cursor, one per source"
+
+[[args]]
+name = "webhook-url"
+long = "webhook-url"
+required = false
+description = "Public HTTPS callback URL for webhook mode"
+
+[[args]]
+name = "webhook-listen"
+long = "webhook-listen"
+required = false
+description = "Loopback IP and port behind the HTTPS proxy for webhook mode"
+
+[[args]]
+name = "webhook-ttl-ms"
+long = "webhook-ttl-ms"
+required = false
+description = "Suggested webhook subscription lifetime in milliseconds"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+required = false
+description = "Event topic (default mcp.event)"
+
+[[args]]
+name = "gap-as"
+long = "gap-as"
+required = false
+description = "Replay gap topic (default mcp.gap)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+required = false
+description = "Failure topic (default mcp.error)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

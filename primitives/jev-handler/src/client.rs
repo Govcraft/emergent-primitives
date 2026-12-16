@@ -58,14 +58,7 @@ impl JevClient {
         api_key: ApiKey,
         request_timeout: Duration,
     ) -> Result<Self, reqwest::Error> {
-        // `rustls` is built with no default crypto provider so the release
-        // binary stays pure Rust and cross-compiles to aarch64 without a C
-        // toolchain; `reqwest` then *panics* when a client is built before one
-        // is installed. Installing it here, rather than leaving it to each
-        // caller, is what makes that panic unreachable. A competing install
-        // from elsewhere in the process is not an error worth failing over.
-        let _ = rustls::crypto::ring::default_provider().install_default();
-
+        // Reqwest's rustls feature supplies the provider for this client.
         let http = reqwest::Client::builder()
             .timeout(request_timeout)
             .user_agent(concat!("jev-handler/", env!("CARGO_PKG_VERSION")))

@@ -1,0 +1,20 @@
+[package]
+name = "mcp-source"
+description = "Forward subscribed MCP events, replay gaps and failures to Emergent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+acton-mcp = "0.1.1"
+clap.workspace = true
+emergent-client.workspace = true
+exec-common = { version = "0.17.0", path = "../exec-common" }
+reqwest = { version = "0.13.5", default-features = false }
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

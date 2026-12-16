@@ -11,7 +11,7 @@ publish = false
 acton-sandbox = "0.1.0"
 clap.workspace = true
 emergent-client.workspace = true
-exec-common = { version = "0.16.0", path = "../exec-common" }
+exec-common = { version = "0.17.0", path = "../exec-common" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

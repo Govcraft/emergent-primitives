@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-assessment-common = { version = "0.16.0", path = "../assessment-common" }
+assessment-common = { version = "0.17.0", path = "../assessment-common" }
 cedar-policy = "4.15.0"
 clap.workspace = true
 serde_json.workspace = true

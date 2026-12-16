@@ -25,10 +25,24 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`budget-handler`](primitives/budget-handler/) | handler | Admit requests against recorded spend and price usage per key |
 | [`sandbox-handler`](primitives/sandbox-handler/) | handler | Run a fixed JSON tool in an isolated child process |
 | [`mcp-handler`](primitives/mcp-handler/) | handler | Discover or invoke allowed tools on an MCP server |
+| [`mcp-source`](primitives/mcp-source/) | source | Receive MCP events by polling, push stream or signed webhook |
 | [`audit-sink`](primitives/audit-sink/) | sink | Record redacted events in a verifiable hash chain |
 | [`websocket-handler`](primitives/websocket-handler/) | handler | Bidirectional WebSocket bridge: connect, send and receive frames, and learn how each connection ended |
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
+
+## New in 0.17.0
+
+- [`mcp-source`](primitives/mcp-source/) receives SEP-3415 events by polling,
+  push stream or signed webhook. Send replay gaps and errors to separate
+  topics. Keep using `mcp-handler` for tool calls.
+- [`threshold-handler`](primitives/threshold-handler/) reports when a group
+  first reaches a count or growth threshold in adjacent sliding windows.
+- [`websocket-handler`](#websocket-handler) can report stalled inbound feeds
+  with `--idle-timeout-ms`. The default leaves idle detection off.
+
+Try the [local issue tracker](https://github.com/Govcraft/emergent/blob/main/docs/primitives/mcp-events.md)
+with Emergent 0.16.0. The example uses two distinct issues to trigger one alert.
 
 ## New in 0.16.0
 
@@ -1070,7 +1084,7 @@ the GitHub CLI. Set `tag` to the planned release. The preview writes to a
 temporary directory and publishes nothing.
 
 ```bash
-tag=v0.16.0
+tag=v0.17.0
 out=$(mktemp -d)
 base=$(gh release view --json tagName --jq .tagName)
 gh release download "$base" -p manifests.toml -O "$out/previous.toml"
