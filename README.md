@@ -14,6 +14,7 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`join-handler`](primitives/join-handler/) | handler | Wait for distinct results per key and send partial results to a separate topic |
 | [`timer-handler`](primitives/timer-handler/) | handler | Arm, extend or cancel a deadline per key |
 | [`once-handler`](primitives/once-handler/) | handler | Forward the first occurrence of a key within a fixed window |
+| [`threshold-handler`](primitives/threshold-handler/) | handler | Detect rising count and growth thresholds in adjacent sliding windows |
 | [`cedar-handler`](primitives/cedar-handler/) | handler | Evaluate a Cedar authorization request |
 | [`permission-handler`](primitives/permission-handler/) | handler | Identify rules that explicitly permit an action |
 | [`prohibition-handler`](primitives/prohibition-handler/) | handler | Identify rules that forbid an action |
@@ -963,8 +964,9 @@ smuggling them through the payload.
 ## Shared Code
 
 The [keyed-handler library](primitives/keyed-handler/) owns the database,
-deadlines and pending publications for the three durable handlers. It
-uses emergent-client 0.15 and Acton Reactive 10. The library has no
+deadlines and pending publications for durable handlers. The live
+[threshold handler](primitives/threshold-handler/) shares its field path
+syntax and keeps only the two active windows in memory. The library has no
 marketplace entry of its own.
 
 The `exec-common` crate provides the core command execution logic shared by `exec-handler` and `exec-sink`: payload-to-stdin piping, process-group isolation and timeout termination, JSON output parsing, identity-preserving error payloads, and the `MessageEnv` envelope-to-environment mapping.
