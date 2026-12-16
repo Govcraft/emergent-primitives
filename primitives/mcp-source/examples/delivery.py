@@ -1,19 +1,18 @@
 """Exercise real Emergent IPC with three local MCP peers and no external services."""
 
 import base64
-from contextlib import closing
-import datetime
 import hmac
 import http.client
 import json
 import os
-from pathlib import Path
 import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+from contextlib import closing
+from pathlib import Path
 
 MODES = ["poll", "push", "webhook"]
 CALLBACK = "https://hooks.example.org/issues"
@@ -42,6 +41,15 @@ def send(**message):
     print(json.dumps({"jsonrpc": "2.0", **message}), flush=True)
 
 
+def answer(request_id, **fields):
+    send(id=request_id, result={"resultType": "complete", **fields})
+
+
+def notify(request_id, kind, **fields):
+    fields["_meta"] = {"io.modelcontextprotocol/subscriptionId": request_id}
+    send(method="notifications/events/" + kind, params=fields)
+
+
 def peer(mode, root, port):
     """Serve one stdio client. Echo the stream id and sign the exact POST bytes."""
     event = {
@@ -56,34 +64,43 @@ def peer(mode, root, port):
         params = request.get("params", {})
         request_id = request.get("id")
 
-        def answer(**fields):
-            send(id=request_id, result={"resultType": "complete", **fields})
-
-        def notify(kind, **fields):
-            fields["_meta"] = {"io.modelcontextprotocol/subscriptionId": request_id}
-            send(method="notifications/events/" + kind, params=fields)
-
         if method == "server/discover":
             answer(
+                request_id,
                 supportedVersions=["2026-07-28"],
                 ttlMs=0,
                 cacheScope="private",
                 capabilities={"extensions": {"io.modelcontextprotocol/events": {}}},
             )
         elif method == "events/list":
-            answer(events=[{
-                "name": event["name"],
-                "delivery": MODES,
-                "inputSchema": {"type": "object"},
-                "payloadSchema": {"type": "object"},
-            }])
+            answer(
+                request_id,
+                events=[
+                    {
+                        "name": event["name"],
+                        "delivery": MODES,
+                        "inputSchema": {"type": "object"},
+                        "payloadSchema": {"type": "object"},
+                    }
+                ],
+            )
         elif method == "events/poll":
-            answer(events=[event, event], cursor="last", truncated=True,
-                   hasMore=False, nextPollMs=60000)
+            answer(
+                request_id,
+                events=[event, event],
+                cursor="last",
+                truncated=True,
+                hasMore=False,
+                nextPollMs=60000,
+            )
         elif method == "events/stream":
-            notify("active", heartbeatMs=30000, cursor="first", truncated=True)
-            notify("event", **event, cursor="last")
-            notify("error", error={"code": -32603, "message": "private text"})
+            notify(
+                request_id, "active", heartbeatMs=30000, cursor="first", truncated=True
+            )
+            notify(request_id, "event", **event, cursor="last")
+            notify(
+                request_id, "error", error={"code": -32603, "message": "private text"}
+            )
         elif method == "events/subscribe":
             delivery = params["delivery"]
             assert delivery["url"] == CALLBACK
@@ -91,9 +108,8 @@ def peer(mode, root, port):
             verification = {"type": "verification", "challenge": "nonce"}
             code, raw = post(port, key, "msg_verify_1", verification)
             assert code == 200 and json.loads(raw) == {"challenge": "nonce"}
-            now = datetime.datetime.now(datetime.timezone.utc)
-            expiry = now + datetime.timedelta(minutes=5)
-            answer(id="sub_1", refreshBefore=expiry.isoformat(), cursor="first")
+            expiry = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 300))
+            answer(request_id, id="sub_1", refreshBefore=expiry, cursor="first")
             # The subscriber may still be reading the registration response.
             for _ in range(50):
                 code, _ = post(port, key, "msg_gap_1", {"type": "gap", "cursor": "gap"})
@@ -108,7 +124,7 @@ def peer(mode, root, port):
         elif method == "events/unsubscribe":
             assert params["delivery"] == {"url": CALLBACK}
             (root / "unsubscribed").touch()
-            answer()
+            answer(request_id)
             return
         elif method == "notifications/cancelled":
             return
@@ -130,10 +146,18 @@ retention_days = 1
 """
     for mode in MODES:
         args = [
-            "--event", "issue.opened", "--mode", mode,
-            "--command", sys.executable, "--arg=" + str(Path(__file__).resolve()),
-            "--arg=" + mode, "--arg=" + str(root), "--arg=" + str(port),
-            "--cursor-file", str(root / mode),
+            "--event",
+            "issue.opened",
+            "--mode",
+            mode,
+            "--command",
+            sys.executable,
+            "--arg=" + str(Path(__file__).resolve()),
+            "--arg=" + mode,
+            "--arg=" + str(root),
+            "--arg=" + str(port),
+            "--cursor-file",
+            str(root / mode),
         ]
         if mode == "webhook":
             args += ["--webhook-url", CALLBACK, "--webhook-listen", f"127.0.0.1:{port}"]
@@ -152,12 +176,21 @@ publishes = ["{mode}.event", "{mode}.gap", "{mode}.error"]
 def discover(root):
     """Check the operator's catalog command before the engine exists."""
     executable = Path(os.environ.get("MCP_SOURCE", "target/debug/mcp-source")).resolve()
-    output = subprocess.check_output([
-        executable, "--list-events", "--command", sys.executable,
-        "--arg=" + str(Path(__file__).resolve()), "--arg=catalog",
-        "--arg=" + str(root), "--arg=0",
-    ], cwd=root, timeout=10)
-    entry, = json.loads(output)["events"]
+    output = subprocess.check_output(
+        [
+            executable,
+            "--list-events",
+            "--command",
+            sys.executable,
+            "--arg=" + str(Path(__file__).resolve()),
+            "--arg=catalog",
+            "--arg=" + str(root),
+            "--arg=0",
+        ],
+        cwd=root,
+        timeout=10,
+    )
+    (entry,) = json.loads(output)["events"]
     assert entry["name"] == "issue.opened" and entry["delivery"] == MODES
     assert entry["inputSchema"]["type"] == entry["payloadSchema"]["type"] == "object"
     print("discovery passed")
@@ -174,8 +207,13 @@ def exercise(root):
     command = [env.get("EMERGENT_BIN", "emergent"), "--config", config]
     log = root / "engine.log"
     with log.open("w") as output:
-        engine = subprocess.Popen(command + ["--log-stdout"], cwd=root, env=env,
-                                  stdout=output, stderr=subprocess.STDOUT)
+        engine = subprocess.Popen(
+            command + ["--log-stdout"],
+            cwd=root,
+            env=env,
+            stdout=output,
+            stderr=subprocess.STDOUT,
+        )
         try:
             deadline = time.monotonic() + 15
             while engine.poll() is None and time.monotonic() < deadline:
@@ -185,7 +223,9 @@ def exercise(root):
                     for mode in MODES
                 ):
                     with sqlite3.connect(root / "test.db") as db:
-                        if db.execute("SELECT 1 FROM events WHERE message_type='push.error'").fetchone():
+                        if db.execute(
+                            "SELECT 1 FROM events WHERE message_type='push.error'"
+                        ).fetchone():
                             break
                 time.sleep(0.05)
             else:
