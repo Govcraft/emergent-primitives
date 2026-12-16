@@ -1,0 +1,27 @@
+[package]
+name = "otel-source"
+description = "Receive OTLP logs, traces and metric points on a private HTTP endpoint"
+publish = false
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum.workspace = true
+clap.workspace = true
+emergent-client.workspace = true
+flate2 = "1.1.11"
+hex.workspace = true
+opentelemetry-proto = { version = "0.33.1", default-features = false, features = ["gen-tonic-messages", "logs", "metrics", "trace", "with-serde"] }
+prost = "0.14.6"
+serde.workspace = true
+serde_json.workspace = true
+subtle = "2.6.1"
+tokio.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tower = { version = "0.5.3", features = ["util"] }

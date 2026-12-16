@@ -1,0 +1,66 @@
+[primitive]
+name = "otel-source"
+kind = "source"
+description = "Receive OTLP logs, traces and metric points on a private HTTP endpoint"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["opentelemetry", "otlp", "http", "logs", "traces", "metrics"]
+
+[messages]
+publishes = ["otel.log", "otel.span", "otel.metric"]
+
+[[args]]
+name = "host"
+long = "host"
+required = false
+description = "Loopback IP address to bind (default 127.0.0.1)"
+
+[[args]]
+name = "port"
+long = "port"
+required = false
+description = "Local OTLP/HTTP port (default 4318)"
+
+[[args]]
+name = "bearer-token-env"
+long = "bearer-token-env"
+required = false
+description = "Read the required HTTP bearer token from this environment variable"
+
+[[args]]
+name = "attribute"
+long = "attribute"
+required = false
+description = "Retain this exact scalar record attribute, repeat for each key (default none)"
+
+[[args]]
+name = "resource-attribute"
+long = "resource-attribute"
+required = false
+description = "Retain this exact scalar resource attribute, repeat for each key (default none)"
+
+[[args]]
+name = "log-as"
+long = "log-as"
+required = false
+description = "Topic for log records (default otel.log)"
+
+[[args]]
+name = "span-as"
+long = "span-as"
+required = false
+description = "Topic for spans (default otel.span)"
+
+[[args]]
+name = "metric-as"
+long = "metric-as"
+required = false
+description = "Topic for metric data points (default otel.metric)"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

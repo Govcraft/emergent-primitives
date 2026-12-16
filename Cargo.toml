@@ -19,6 +19,7 @@ members = [
     "primitives/mcp-source",
     "primitives/obligation-handler",
     "primitives/once-handler",
+    "primitives/otel-source",
     "primitives/permission-handler",
     "primitives/prohibition-handler",
     "primitives/sandbox-handler",
