@@ -2,31 +2,6 @@
 import type { StreamPublisher } from "@govcraft/emergent";
 import { decodeFrame } from "./frames.ts";
 
-export function parseArgs(args: string[]) {
-  let prefix = "ws";
-  let chunkMs: number | undefined;
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (arg === "--prefix" && args[i + 1]) {
-      prefix = args[++i];
-    } else if (arg === "--chunk-ms" || arg.startsWith("--chunk-ms=")) {
-      const raw = arg === "--chunk-ms"
-        ? args[++i]
-        : arg.slice("--chunk-ms=".length);
-      if (
-        chunkMs !== undefined || !raw || !/^\d+$/.test(raw) ||
-        Number(raw) < 1 || Number(raw) > 60000
-      ) {
-        throw new Error(
-          "Supply --chunk-ms once with an integer from 1 to 60000",
-        );
-      }
-      chunkMs = Number(raw);
-    }
-  }
-  return { prefix, chunkMs };
-}
-
 type Output = Pick<StreamPublisher, "chunk" | "close" | "interrupt">;
 const MAX_FRAMES = 1024;
 const MAX_BYTES = 1024 * 1024;

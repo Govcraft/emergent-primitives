@@ -7,8 +7,8 @@
  *   closed        the handler was asked to close it (a disconnect message, a
  *                 newer connect message replacing it, or handler shutdown).
  *                 Consumers should not reconnect.
- *   disconnected  nobody asked: the peer closed it, the network dropped it, or
- *                 it never opened. Consumers may reconnect.
+ *   disconnected  the peer closed it, the network dropped it, it went idle
+ *                 or it never opened. Consumers may reconnect.
  *
  * Nothing here touches a socket, the clock or the engine, so every rule is
  * covered by table tests in lifecycle_test.ts. main.ts only feeds socket events
@@ -23,6 +23,7 @@ export type CloseRequester = "disconnect" | "reconnect" | "shutdown";
 /** Why a connection ended. The first three are intentional, the rest are not. */
 export type EndingCause =
   | CloseRequester
+  | "idle_timeout"
   | "remote_close"
   | "connection_lost"
   | "connect_failed";
@@ -39,6 +40,9 @@ export interface CloseObservation {
   readonly reason: string;
   readonly wasClean: boolean;
 }
+
+/** No close frame is available on idle expiry or the shutdown deadline. */
+export type EndObservation = CloseObservation | "idle_timeout" | null;
 
 /** Everything the handler knows about one connection. */
 export interface ConnectionState {
@@ -128,9 +132,11 @@ export function normalizeCloseCode(code: number): number {
 export function endingCause(
   state: ConnectionState,
   code: number,
+  idle = false,
 ): EndingCause {
   if (state.requestedBy !== null) return state.requestedBy;
   if (!state.opened) return "connect_failed";
+  if (idle && state.error === null) return "idle_timeout";
   return code === ABNORMAL_CLOSE_CODE ? "connection_lost" : "remote_close";
 }
 
@@ -142,6 +148,7 @@ export function terminalKind(cause: EndingCause): TerminalKind {
     case "shutdown":
       return "closed";
     case "remote_close":
+    case "idle_timeout":
     case "connection_lost":
     case "connect_failed":
       return "disconnected";
@@ -151,23 +158,24 @@ export function terminalKind(cause: EndingCause): TerminalKind {
 /**
  * The terminal event for a connection that ended with `observed`.
  *
- * `observed` is null when the handler stopped waiting for the close event (the
- * peer never answered the close frame before the handler had to exit). That is
- * reported as an abnormal close, because no close frame was received.
+ * A shutdown deadline (null) and idle expiry both report an abnormal close.
+ * In either case, there was no close frame when the decision was made.
  */
 export function terminalEvent(
   state: ConnectionState,
-  observed: CloseObservation | null,
+  observed: EndObservation,
 ): TerminalEvent {
-  const code = normalizeCloseCode(observed?.code ?? ABNORMAL_CLOSE_CODE);
-  const cause = endingCause(state, code);
+  const idle = observed === "idle_timeout";
+  const close = idle ? null : observed;
+  const code = normalizeCloseCode(close?.code ?? ABNORMAL_CLOSE_CODE);
+  const cause = endingCause(state, code, idle);
   return {
     kind: terminalKind(cause),
     payload: {
       url: state.url,
       code,
-      reason: observed?.reason ?? "",
-      was_clean: observed?.wasClean ?? false,
+      reason: close?.reason ?? "",
+      was_clean: close?.wasClean ?? false,
       cause,
       opened: state.opened,
       error: state.error,
@@ -181,7 +189,7 @@ export function terminalEvent(
  */
 export function endConnection(
   state: ConnectionState,
-  observed: CloseObservation | null,
+  observed: EndObservation,
 ): { state: ConnectionState; event: TerminalEvent | null } {
   if (state.ended) return { state, event: null };
   return {

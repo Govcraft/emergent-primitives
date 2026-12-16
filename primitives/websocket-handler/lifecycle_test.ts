@@ -6,6 +6,7 @@ import {
   type ConnectionState,
   endConnection,
   type EndingCause,
+  type EndObservation,
   markError,
   markOpened,
   newConnection,
@@ -51,7 +52,7 @@ const OPEN: Step = { open: true };
 interface EndingCase {
   name: string;
   steps: Step[];
-  observed: CloseObservation | null;
+  observed: EndObservation;
   kind: TerminalKind;
   cause: EndingCause;
   code: number;
@@ -60,6 +61,25 @@ interface EndingCase {
 }
 
 const ENDINGS: EndingCase[] = [
+  {
+    name: "idle expiry reports a lost open connection without a close frame",
+    steps: [OPEN],
+    observed: "idle_timeout",
+    kind: "disconnected",
+    cause: "idle_timeout",
+    code: ABNORMAL_CLOSE_CODE,
+    wasClean: false,
+  },
+  {
+    name: "an error before the idle deadline keeps its original cause",
+    steps: [OPEN, { error: "Unexpected EOF" }],
+    observed: "idle_timeout",
+    kind: "disconnected",
+    cause: "connection_lost",
+    code: ABNORMAL_CLOSE_CODE,
+    wasClean: false,
+    error: "Unexpected EOF",
+  },
   {
     name: "peer sends a close frame with an application code",
     steps: [OPEN],
@@ -198,12 +218,13 @@ const ENDINGS: EndingCase[] = [
 for (const c of ENDINGS) {
   Deno.test(`ending: ${c.name}`, () => {
     const event = terminalEvent(replay(c.steps), c.observed);
+    const close = c.observed === "idle_timeout" ? null : c.observed;
     assertEquals(event, {
       kind: c.kind,
       payload: {
         url: SOCKET_URL,
         code: c.code,
-        reason: c.observed?.reason ?? "",
+        reason: close?.reason ?? "",
         was_clean: c.wasClean,
         cause: c.cause,
         opened: c.steps.includes(OPEN),
@@ -220,11 +241,25 @@ Deno.test("every ending publishes exactly one terminal event", () => {
     assertEquals(first.state.ended, true, c.name);
 
     // A late close event, or the shutdown deadline after the close event.
-    for (const late of [c.observed, null, clean(1000)]) {
+    const lateEvents: EndObservation[] = [
+      c.observed,
+      null,
+      clean(1000),
+      "idle_timeout",
+    ];
+    for (const late of lateEvents) {
       const again = endConnection(first.state, late);
       assertEquals(again.event, null, c.name);
       assertEquals(again.state, first.state, c.name);
     }
+  }
+});
+
+Deno.test("idle expiry cannot relabel a requested close", () => {
+  for (const request of ["shutdown", "disconnect", "reconnect"] as const) {
+    const event = terminalEvent(replay([OPEN, { request }]), "idle_timeout");
+    assertEquals(event.kind, "closed");
+    assertEquals(event.payload.cause, request);
   }
 });
 
@@ -257,6 +292,7 @@ const KINDS: [EndingCause, TerminalKind][] = [
   ["disconnect", "closed"],
   ["reconnect", "closed"],
   ["shutdown", "closed"],
+  ["idle_timeout", "disconnected"],
   ["remote_close", "disconnected"],
   ["connection_lost", "disconnected"],
   ["connect_failed", "disconnected"],

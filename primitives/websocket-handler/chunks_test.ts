@@ -1,21 +1,5 @@
-import { assertEquals, assertThrows } from "@std/assert";
-import { FrameStream, parseArgs } from "./chunks.ts";
-
-Deno.test("batching is opt-in and rejects invalid timers", () => {
-  assertEquals(parseArgs(["--prefix", "price"]), {
-    prefix: "price",
-    chunkMs: undefined,
-  });
-  assertEquals(parseArgs(["--chunk-ms=50", "--prefix", "price"]), {
-    prefix: "price",
-    chunkMs: 50,
-  });
-  for (const value of ["", "0", "-5", "1.1", "NaN", "60001"]) {
-    assertThrows(() => parseArgs(["--chunk-ms", value]));
-  }
-  assertThrows(() => parseArgs(["--chunk-ms"]));
-  assertThrows(() => parseArgs(["--chunk-ms", "1", "--chunk-ms=2"]));
-});
+import { assertEquals } from "@std/assert";
+import { FrameStream } from "./chunks.ts";
 
 function probe() {
   const calls: unknown[] = [];
@@ -58,6 +42,16 @@ Deno.test("timer publishes before close, no empty batches and peer loss interrup
   stream.push("2");
   await stream.finish("remote_close");
   assertEquals(calls, [{ frames: [1] }, { frames: [2] }, "remote_close"]);
+});
+
+Deno.test("idle expiry drains a partial batch before interrupting once", async () => {
+  const { calls, output, failed } = probe();
+  const stream = new FrameStream(5000, Promise.resolve(output), failed);
+  stream.push("heartbeat");
+  const expired = stream.finish("idle_timeout");
+  stream.push("late");
+  await Promise.all([expired, stream.finish("remote_close")]);
+  assertEquals(calls, [{ frames: ["heartbeat"] }, "idle_timeout"]);
 });
 
 Deno.test("large bursts split without overtaking a slow publication", async () => {
