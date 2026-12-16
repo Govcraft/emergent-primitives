@@ -15,9 +15,8 @@
  *   {prefix}.closed        connection ended because the handler was asked to
  *                          end it (disconnect message, a newer connect message,
  *                          handler shutdown). Do not reconnect.
- *   {prefix}.disconnected  connection ended and nobody asked (peer closed it,
- *                          network dropped it, or it never opened). Reconnect
- *                          if you want it back.
+ *   {prefix}.disconnected  peer closed it, network dropped it, idle deadline
+ *                          passed or it never opened. Reconnect if needed.
  *   {prefix}.error         connection or send error (diagnostic, not terminal)
  *
  * Every connection publishes exactly one of `closed` and `disconnected`. Both
@@ -40,13 +39,15 @@ import {
   EmergentHandler,
   type EmergentMessage,
 } from "@govcraft/emergent";
-import { FrameStream, parseArgs } from "./chunks.ts";
+import { parseArgs } from "./args.ts";
+import { FrameStream } from "./chunks.ts";
 import { decodeFrame } from "./frames.ts";
+import { IdleTimer } from "./idle.ts";
 import {
-  type CloseObservation,
   type CloseRequester,
   type ConnectionState,
   endConnection,
+  type EndObservation,
   markError,
   markOpened,
   newConnection,
@@ -71,7 +72,7 @@ function readEnv(name: string): string | undefined {
 // Startup
 // ============================================================================
 
-const { prefix, chunkMs } = parseArgs(Deno.args);
+const { prefix, chunkMs, idleTimeoutMs } = parseArgs(Deno.args);
 const subTypes = resolveSubscribeTypes(prefix, readEnv("EMERGENT_SUBSCRIBES"));
 const pubTypes = resolvePublishTypes(prefix, readEnv("EMERGENT_PUBLISHES"));
 
@@ -95,6 +96,7 @@ interface Connection {
   state: ConnectionState;
   readonly ws: WebSocket;
   chunks?: FrameStream;
+  idle?: IdleTimer;
   /** Resolves once the terminal event has been handed to the engine. */
   readonly settled: Promise<void>;
   readonly settle: () => void;
@@ -123,6 +125,7 @@ async function publish(
 
 /** Ask a connection to close on behalf of `requester`. */
 function closeConnection(conn: Connection, requester: CloseRequester): void {
+  conn.idle?.stop();
   conn.state = requestClose(conn.state, requester);
   conn.ws.close();
 }
@@ -134,8 +137,9 @@ function closeConnection(conn: Connection, requester: CloseRequester): void {
  */
 async function finishConnection(
   conn: Connection,
-  observed: CloseObservation | null,
+  observed: EndObservation,
 ): Promise<void> {
+  conn.idle?.stop();
   const { state, event } = endConnection(conn.state, observed);
   conn.state = state;
   if (current === conn) current = null;
@@ -181,13 +185,25 @@ async function handleConnect(
   ws.binaryType = "arraybuffer";
 
   ws.onopen = async () => {
-    if (conn.state.ended || stream.closed) return;
+    if (conn.state.requestedBy || current !== conn || stream.closed) return;
     conn.state = markOpened(conn.state);
+    if (idleTimeoutMs !== undefined) {
+      conn.idle = new IdleTimer(idleTimeoutMs, () => {
+        if (
+          current !== conn || stream.closed || ws.readyState !== WebSocket.OPEN
+        ) return;
+        // Decide the terminal event before close(). A half-open peer might
+        // never answer, and a late close event must not change the cause.
+        void finishConnection(conn, "idle_timeout");
+        ws.close();
+      });
+    }
     if (chunkMs !== undefined) {
       conn.chunks = new FrameStream(
         chunkMs,
         handler.openStream(pubTypes.frame, msg),
         (error) => {
+          conn.idle?.stop();
           conn.state = markError(conn.state, error);
           console.error("websocket-handler: stream failed", error);
           ws.close();
@@ -200,11 +216,14 @@ async function handleConnect(
 
   ws.onmessage = async (event: MessageEvent) => {
     if (conn.state.ended) return;
+    conn.idle?.received();
     if (conn.chunks) return conn.chunks.push(event.data);
     await publish(pubTypes.frame, msgId, { data: decodeFrame(event.data) });
   };
 
   ws.onerror = async (event: Event) => {
+    if (conn.state.ended) return;
+    conn.idle?.stop();
     const error = event instanceof ErrorEvent
       ? event.message
       : "WebSocket error";

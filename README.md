@@ -802,6 +802,9 @@ websocket-handler --prefix ws
   `slack.connect` fills the `connect` role whatever the prefix is.
 - `--chunk-ms` enables SDK stream delivery with a batch interval of 1 to
   60000 milliseconds. Without this flag each frame remains an ordinary event.
+- `--idle-timeout-ms` sets how long an open socket can go without an inbound
+  text or binary message. Supply 1 to 2147483647 milliseconds. Omit the flag
+  to leave idle detection disabled.
 
 **Subscribes:**
 - `{prefix}.connect`: open a connection to `url` in the payload. A connection
@@ -844,6 +847,20 @@ the stream with the ending cause. The ordinary terminal event follows
 the stream end. A replacement connection has its own stream ID, so consumers
 can distinguish the two even when their lifetimes overlap.
 
+#### Detect a silent connection
+
+For a feed that sends a heartbeat every ten seconds, `--idle-timeout-ms 30000`
+allows three missed intervals. The timer starts when the socket opens and
+resets as each text or binary message arrives, even before a batch flushes.
+Sending data, flushing a batch and WebSocket protocol pings and pongs do
+not reset it. Leave the flag off for feeds with long, unpredictable silences.
+
+On expiry the handler stops using the socket and requests a close without
+waiting for a reply. In chunk mode it flushes the last partial batch and
+interrupts the stream with `idle_timeout`. It then publishes a single
+`{prefix}.disconnected` with `cause: "idle_timeout"`, `code: 1006` and
+`was_clean: false`. The topology decides whether to reconnect.
+
 #### How a connection ends
 
 Every connection publishes exactly one terminal event, never both and never
@@ -852,7 +869,7 @@ twice:
 | Event | Meaning | `cause` | Reconnect? |
 |-------|---------|---------|------------|
 | `{prefix}.closed` | The handler was asked to end it | `disconnect` (a disconnect message), `reconnect` (a newer connect message replaced it), `shutdown` (the handler is stopping) | No |
-| `{prefix}.disconnected` | Nobody asked | `remote_close` (the peer sent a close frame), `connection_lost` (the connection dropped with no close frame), `connect_failed` (it never opened) | Yes, if you want it back |
+| `{prefix}.disconnected` | Peer closure, failure or silence | `remote_close` (the peer sent a close frame), `connection_lost` (the connection dropped with no close frame), `connect_failed` (it never opened), `idle_timeout` (no inbound message by the deadline) | Yes, if you want it back |
 
 Both carry the same payload:
 
