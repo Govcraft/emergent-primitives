@@ -577,11 +577,18 @@ def replay(root):
             if cursor is None:
                 break
         assert trace == expected
+
+        # A time limit is not a count limit. All 134 retained events fit
+        # within 134 ms of producer time, even with a hole in the sequence.
+        client.subscribe("burst", arguments={}, cursor=start, maxAgeMs=60000)
+        assert [client.event("burst")["eventId"] for _ in expected] == expected
+        client.cancel("burst")
+        wait(lambda: len(rows(root, "agent.unsubscribed")) == 3)
         live = client.subscribe("live", arguments={}, cursor=None, heartbeatMs=1000)
         pulse = client.event("live", "heartbeat")
         assert isinstance(pulse["cursor"], str)
         client.cancel("live")
-        wait(lambda: len(rows(root, "agent.unsubscribed")) == 3)
+        wait(lambda: len(rows(root, "agent.unsubscribed")) == 4)
         publish(root, stream, timestamp=now - 60000)
         fresh = client.subscribe(
             "bounded", arguments={}, cursor=live["cursor"], maxAgeMs=1000
@@ -591,7 +598,7 @@ def replay(root):
         assert client.event("bounded")["eventId"] == latest
         client.cancel("bounded")
         print(
-            "paged replay, retention gap, trace, heartbeat and maxAgeMs passed",
+            "paged replay, retention gap, trace, heartbeat and 134 events with maxAgeMs passed",
             flush=True,
         )
 
