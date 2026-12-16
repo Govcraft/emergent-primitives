@@ -31,7 +31,7 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
-## New in 0.17.0
+## Unreleased (0.17.0)
 
 - [`mcp-source`](primitives/mcp-source/) receives SEP-3415 events by polling,
   push stream or signed webhook. Send replay gaps and errors to separate
@@ -41,8 +41,18 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 - [`websocket-handler`](#websocket-handler) can report stalled inbound feeds
   with `--idle-timeout-ms`. The default leaves idle detection off.
 
-Try the [local issue tracker](https://github.com/Govcraft/emergent/blob/main/docs/primitives/mcp-events.md)
-with Emergent 0.16.0. The example uses two distinct issues to trigger one alert.
+The [local issue tracker](https://github.com/Govcraft/emergent/blob/main/docs/primitives/mcp-events.md)
+turns two distinct issues into one alert. To try it with Emergent 0.16.0
+before the marketplace release, build the three binaries from this checkout.
+
+```sh
+cargo build --locked -p mcp-source -p threshold-handler -p exec-sink
+```
+
+In a copy of the [example directory](https://github.com/Govcraft/emergent/tree/main/config/examples/mcp-events),
+set the three `path` values in `emergent.toml` to the absolute paths of the
+binaries in `target/debug`. Run `emergent --config emergent.toml --log-stdout`
+from that directory. Each run appends one line to `alerts.jsonl`.
 
 ## New in 0.16.0
 
