@@ -157,6 +157,11 @@ counts again while a group is open. A disconnect or crash can leave gaps.
 The engine excludes system events from IPC replay, so compare with retained
 SQLite history when an evaluation needs a complete account.
 
+If many groups close at once, the handler publishes a burst of summaries.
+Each summary or diagnostic uses one request against the connection's
+[rate limit](https://github.com/Govcraft/emergent/blob/main/docs/configuration.md#ipc-rate-limits-and-streaming).
+Pace the publishers or adjust the limits to cover the largest expected burst.
+
 The handler waits for a broker acknowledgment for every output. `--jsonl`
 appends each acknowledged summary payload on its own line. A failed publish
 or file write stops the process. Publication and appending are separate

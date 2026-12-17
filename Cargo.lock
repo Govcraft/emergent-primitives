@@ -955,9 +955,9 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
 name = "emergent-client"
-version = "0.17.0"
+version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d20960f9941f398062718ddc799e5ce9eec126ecd8b304d2aee7d3d91650ffe"
+checksum = "d486a9084985250f2e739178b341b99fc296425a6faf7a706bb6462010bded8b"
 dependencies = [
  "acton-reactive",
  "directories",
