@@ -165,8 +165,31 @@ transport. It includes `session_id`, `subscription_id`, `topic`, `event_id`,
 `resource` (`Event::"<event ID>"`). Delivery does not prove the user read
 the event or that a response occurred.
 
-To require one response from each principal even when multiple clients
-receive the same event, use the following chain. [The integration check](examples/bridge.py)
+Choose where each duty's deadline starts. Delivery depends on a connected
+client, so a duty that opens on `agent.delivered` never opens for an event
+that arrives while no client is subscribed. Nothing then reports that event
+as overdue.
+
+To require an answer to every request, open the duty on the trusted intake
+event. Have the intake publisher include `case`, `principal`, `action` and
+`resource` in its payload, and have the executor copy those four fields into
+its receipt.
+
+1. Use [obligation-handler](../obligation-handler/) with
+   `--open-on triage.confident --key .case --within-ms 300000 --fulfill-on action.observed`.
+   Only a trusted observation with the same case and scope should close the
+   duty.
+2. Route `obligation.violated` to a person, or arm [timer-handler](../timer-handler/)
+   to escalate after a grace period. Cancel the timer on `obligation.late`
+   with the same case and principal.
+
+[three-replies.py](https://www.rodriguez.today/articles/who-is-still-waiting-for-a-reply/three-replies.py)
+runs this topology with Claude Code and compares both starting points.
+
+To measure how quickly each principal responds to events it has received,
+open the duty on delivery instead. The following chain requires one response
+from each principal even when multiple clients receive the same event. It
+cannot report an event that no client received. [The integration check](examples/bridge.py)
 includes the complete declarations.
 
 1. Feed `agent.delivered` to [once-handler](../once-handler/) with
