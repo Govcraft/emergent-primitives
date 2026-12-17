@@ -34,6 +34,10 @@ Official marketplace primitives for the [Emergent](https://github.com/Govcraft/e
 | [`sse-sink`](primitives/sse-sink/) | sink | Push ordinary events and SDK streams to browsers as Server-Sent Events |
 | [`topology-viewer`](primitives/topology-viewer/) | sink | Draw the running topology as a live graph |
 
+[Count activity across topics](primitives/tally-handler/) for one run or a
+business key. The [0.18.0 release notes](docs/releases/0.18.0.md) explain how
+to interpret the counts when a publish is refused or a subscriber restarts.
+
 ## New in 0.17.0
 
 ### Connect Claude Code to a running workflow
@@ -1110,7 +1114,7 @@ the GitHub CLI. Set `tag` to the planned release. The preview writes to a
 temporary directory and publishes nothing.
 
 ```bash
-tag=v0.17.0
+tag=v0.18.0
 out=$(mktemp -d)
 base=$(gh release view --json tagName --jq .tagName)
 gh release download "$base" -p manifests.toml -O "$out/previous.toml"

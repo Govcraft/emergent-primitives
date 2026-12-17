@@ -11,7 +11,7 @@ repository.workspace = true
 acton-llm = "0.1.0"
 clap.workspace = true
 emergent-client.workspace = true
-exec-common = { version = "0.17.0", path = "../exec-common" }
+exec-common = { version = "0.18.0", path = "../exec-common" }
 futures-util = "0.3.34"
 serde.workspace = true
 serde_json.workspace = true

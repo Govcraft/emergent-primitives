@@ -10,4 +10,4 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-assessment-common = { version = "0.17.0", path = "../assessment-common" }
+assessment-common = { version = "0.18.0", path = "../assessment-common" }

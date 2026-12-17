@@ -9,7 +9,7 @@ repository.workspace = true
 [dependencies]
 clap.workspace = true
 emergent-client.workspace = true
-keyed-handler = { version = "0.17.0", path = "../keyed-handler" }
+keyed-handler = { version = "0.18.0", path = "../keyed-handler" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
