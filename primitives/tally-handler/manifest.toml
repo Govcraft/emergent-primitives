@@ -1,0 +1,81 @@
+[primitive]
+name = "tally-handler"
+kind = "handler"
+description = "Count live events across topics per correlation ID or composite key"
+homepage = "https://github.com/Govcraft/emergent-primitives"
+license = "MIT"
+tags = ["aggregation", "count", "evaluation", "monitoring"]
+
+[messages]
+subscribes = ["action.proposed", "authorization.*", "system.error.*", "action.observed"]
+publishes = ["tally.closed", "handler.error"]
+
+[[args]]
+name = "subscribe"
+long = "subscribe"
+short = "s"
+required = true
+description = "Input topic or trailing wildcard, repeated for each subscription"
+
+[[args]]
+name = "key"
+long = "key"
+description = "Payload path, repeated in key order (defaults to the envelope correlation ID)"
+
+[[args]]
+name = "count-by"
+long = "count-by"
+description = "Also break down each topic by these payload paths in order, with null for missing values"
+
+[[args]]
+name = "close-on"
+long = "close-on"
+description = "Count this exact subscribed topic as the final event for its key"
+
+[[args]]
+name = "grace-ms"
+long = "grace-ms"
+description = "Keep counting for this many milliseconds after the first final event (default immediate close)"
+
+[[args]]
+name = "idle-ms"
+long = "idle-ms"
+description = "Close after this many quiet milliseconds unless a final event has arrived"
+
+[[args]]
+name = "closed-ttl-ms"
+long = "closed-ttl-ms"
+description = "Remember closed keys for this many milliseconds to report late events (default 60000)"
+
+[[args]]
+name = "max-groups"
+long = "max-groups"
+description = "Maximum open groups and, separately, recently closed keys (default 1024)"
+
+[[args]]
+name = "max-buckets"
+long = "max-buckets"
+description = "Maximum distinct topics and, separately, breakdown rows per group (1 to 255, default 128)"
+
+[[args]]
+name = "publish-as"
+long = "publish-as"
+description = "Summary topic (default tally.closed)"
+
+[[args]]
+name = "error-as"
+long = "error-as"
+description = "Diagnostic topic for invalid, late or excess inputs (default handler.error)"
+
+[[args]]
+name = "jsonl"
+long = "jsonl"
+description = "Append acknowledged summary payloads to this JSON Lines file"
+
+[binaries]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+]

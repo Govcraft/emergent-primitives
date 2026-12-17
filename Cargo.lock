@@ -3700,6 +3700,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tally-handler"
+version = "0.17.0"
+dependencies = [
+ "clap",
+ "emergent-client",
+ "keyed-handler",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "tempfile"
 version = "3.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
