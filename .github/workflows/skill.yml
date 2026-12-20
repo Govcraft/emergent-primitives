@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Govcraft/emergent
-          ref: ecb5cf22447bec0366604e71f2804901000c7583
+          ref: e08f9c3845097660fd84e1bdba381587f2ed633f
           path: skill-source
           sparse-checkout: skills/emergent
           persist-credentials: false
