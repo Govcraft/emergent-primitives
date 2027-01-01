@@ -378,6 +378,39 @@ the shell *and* the work it spawned. Termination is `SIGTERM`, then `SIGKILL` af
 `--kill-grace-ms` (default 5000), giving a command holding real state the chance
 to finish a write without letting one that ignores signals run forever.
 
+**Run every task to the end.** From 0.19.0, with engine 0.19.0 or later, add
+`durable = true` and the engine holds each event until its command has finished.
+An event whose command fails, or whose handler is killed, is run again:
+
+```toml
+[[handlers]]
+name = "worker"
+path = "~/.local/share/emergent/primitives/bin/exec-handler"
+args = ["-s", "task.requested", "--timeout", "600000", "--max-concurrent", "4", "--", "./run-task.sh"]
+subscribes = ["task.requested"]
+publishes = ["task.finished", "task.failed"]
+restart = "on-failure"
+durable = true
+```
+
+- A command can run more than once for one event, so make it safe to repeat.
+  `EMERGENT_MESSAGE_ID` stays the same each time, which makes it a good
+  idempotency key.
+- The error event is published once, when the last of `durable_max_deliveries`
+  attempts fails. `system.dead.<name>` follows it. A handler that is killed on
+  the last attempt publishes only the second, so watch that one to catch
+  everything.
+- A filtered message counts as finished.
+- A command may run longer than `durable_ack_timeout_ms`. Only `--timeout`
+  limits it.
+- Killing the handler with SIGKILL does not stop its command, which can still
+  be running when the event is run again.
+- `-s` must name the same topics as `subscribes`, and `--max-concurrent` can be
+  at most 64.
+
+See [Durable subscriptions](https://github.com/Govcraft/emergent/blob/main/docs/durable-subscriptions.md)
+for the settings. Other marketplace primitives do not support `durable` yet.
+
 ### exec-sink
 
 Subscribe to events and pipe payloads through an executable. Output is discarded (fire-and-forget).

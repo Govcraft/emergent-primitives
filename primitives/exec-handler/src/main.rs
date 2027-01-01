@@ -39,6 +39,17 @@
 //! A failure can therefore never vanish without a trace unless the operator
 //! explicitly declared that exit code a filter.
 //!
+//! # Durable Subscriptions
+//!
+//! With `durable = true` on this handler in the engine config, the engine holds
+//! each event until the command has finished and its output is accepted. An
+//! event whose command fails is delivered again, as is one whose handler was
+//! killed. Only the last attempt publishes the error event, so a failure that a
+//! retry fixes is not reported as one. The engine then publishes
+//! `system.dead.<name>`. A command that runs past the engine's acknowledgement
+//! timeout keeps its event, because this handler extends the timeout while the
+//! command runs. `--timeout` is what bounds it.
+//!
 //! # Tracing
 //!
 //! Published messages inherit the inbound message's `correlation_id`: a
@@ -71,10 +82,15 @@
 //! exec-handler -- my-transform-script
 //! ```
 
+use std::pin::pin;
 use std::sync::Arc;
+use std::time::Duration;
 
 use clap::Parser;
-use emergent_client::{EmergentHandler, EmergentMessage};
+use emergent_client::durable::is_durable;
+use emergent_client::{
+    ClientError, Delivery, DeliveryStream, EmergentHandler, EmergentMessage, MessageStream,
+};
 use exec_common::{
     ExecError, ExecResult, ExecTimeouts, MessageEnv, error_to_json, execute_command,
 };
@@ -176,39 +192,122 @@ struct ExecContext {
     handler: Arc<EmergentHandler>,
 }
 
+/// Build the event an outcome publishes, if any.
+fn event_for(
+    outcome: &Outcome,
+    msg: &EmergentMessage,
+    ctx: &ExecContext,
+) -> Option<EmergentMessage> {
+    let (topic, payload, stderr) = match outcome {
+        Outcome::Publish(result) => (
+            &ctx.publish_as,
+            result.stdout_payload.clone(),
+            result.stderr.as_ref(),
+        ),
+        // The command filtered the message out, so publish nothing.
+        Outcome::Drop => return None,
+        Outcome::Error(err) => (&ctx.error_as, error_to_json(err, msg.payload()), None),
+    };
+    let event = EmergentMessage::new(topic)
+        .with_causation_id(msg.id())
+        .with_correlation_id_option(msg.correlation_id.as_ref())
+        .with_payload(payload);
+    Some(match stderr {
+        Some(stderr) => event.with_metadata(json!({"stderr": stderr})),
+        None => event,
+    })
+}
+
 /// Execute the command for one message and publish the outcome.
 async fn run_and_publish(msg: EmergentMessage, ctx: &ExecContext) {
-    let message_env = MessageEnv::from_message(&msg);
+    let outcome = run(&msg, ctx).await;
+    if let Some(event) = event_for(&outcome, &msg, ctx)
+        && let Err(e) = ctx.handler.publish(event).await
+    {
+        eprintln!("failed to publish the result of {}: {e}", msg.id());
+    }
+}
 
+/// Run the command on one message.
+async fn run(msg: &EmergentMessage, ctx: &ExecContext) -> Outcome {
+    let message_env = MessageEnv::from_message(msg);
     let result = execute_command(msg.payload(), &ctx.command, ctx.timeouts, &message_env).await;
+    classify(result, &ctx.silent_exit_codes)
+}
 
-    match classify(result, &ctx.silent_exit_codes) {
-        Outcome::Publish(result) => {
-            let mut output = EmergentMessage::new(&ctx.publish_as)
-                .with_causation_id(msg.id())
-                .with_correlation_id_option(msg.correlation_id.as_ref())
-                .with_payload(result.stdout_payload);
+/// Keep the engine from giving a delivery to another attempt. Returns only
+/// when that has happened anyway.
+async fn hold(delivery: &Delivery) {
+    let pause = (delivery.ack_timeout() / 3).max(Duration::from_millis(10));
+    loop {
+        tokio::time::sleep(pause).await;
+        if let Err(ClientError::StaleDelivery) = delivery.extend().await {
+            return;
+        }
+    }
+}
 
-            if let Some(stderr) = result.stderr {
-                output = output.with_metadata(json!({"stderr": stderr}));
-            }
-
-            if let Err(e) = ctx.handler.publish(output).await {
-                eprintln!("failed to publish output caused by {}: {e}", msg.id());
+/// Execute the command for one durable delivery, and settle it.
+///
+/// The result is published, and accepted by the engine, before the event is
+/// acknowledged. Dying in between repeats the command rather than losing its
+/// result.
+async fn run_and_settle(delivery: Delivery, ctx: &ExecContext) {
+    let id = delivery.message.id().clone();
+    let outcome = {
+        let mut running = pin!(run(&delivery.message, ctx));
+        tokio::select! {
+            outcome = &mut running => outcome,
+            () = hold(&delivery) => {
+                running.await;
+                eprintln!("dropped the result of {id}: its event was delivered again meanwhile");
+                return;
             }
         }
-        Outcome::Drop => {
-            // The command filtered the message out — publish nothing.
-        }
-        Outcome::Error(exec_err) => {
-            let error_msg = EmergentMessage::new(&ctx.error_as)
-                .with_causation_id(msg.id())
-                .with_correlation_id_option(msg.correlation_id.as_ref())
-                .with_payload(error_to_json(&exec_err, msg.payload()));
+    };
 
-            if let Err(e) = ctx.handler.publish(error_msg).await {
-                eprintln!("failed to publish error caused by {}: {e}", msg.id());
-            }
+    let failure = match &outcome {
+        Outcome::Error(err) => Some(err.to_string()),
+        Outcome::Publish(_) | Outcome::Drop => None,
+    };
+    let published = match event_for(&outcome, &delivery.message, ctx) {
+        // The engine will deliver it again, so this is not its result yet.
+        Some(_) if failure.is_some() && !delivery.is_last_attempt() => Ok(()),
+        Some(event) => ctx.handler.publish_ack(event).await,
+        None => Ok(()),
+    };
+
+    let settled = match (failure, published) {
+        (Some(reason), _) => delivery.nack(reason).await,
+        (None, Err(e)) => {
+            delivery
+                .nack(format!("the result was not published: {e}"))
+                .await
+        }
+        (None, Ok(())) => delivery.ack().await,
+    };
+    if let Err(e) = settled {
+        eprintln!("{id} will be delivered again: {e}");
+    }
+}
+
+/// Where messages come from: the live feed, or a durable subscription.
+enum Inbox {
+    Live(MessageStream),
+    Durable(DeliveryStream),
+}
+
+enum Work {
+    Live(EmergentMessage),
+    Durable(Delivery),
+}
+
+impl Inbox {
+    /// The next piece of work, or `None` once the subscription has ended.
+    async fn next(&mut self) -> Option<Work> {
+        match self {
+            Self::Live(stream) => stream.next().await.map(Work::Live),
+            Self::Durable(stream) => stream.next().await.map(Work::Durable),
         }
     }
 }
@@ -242,8 +341,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Subscribe to configured topics
     let topics_refs: Vec<&str> = args.subscribe.iter().map(String::as_str).collect();
-    let mut stream = match handler.subscribe(&topics_refs).await {
-        Ok(s) => s,
+    let subscribed = if is_durable() {
+        handler
+            .subscribe_durable(&topics_refs, usize::from(args.max_concurrent))
+            .await
+            .map(Inbox::Durable)
+    } else {
+        handler.subscribe(&topics_refs).await.map(Inbox::Live)
+    };
+    let mut inbox = match subscribed {
+        Ok(inbox) => inbox,
         Err(e) => {
             eprintln!("Failed to subscribe: {e}");
             std::process::exit(1);
@@ -282,25 +389,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             // events backpressures the engine instead of spawning unbounded
             // processes. Both awaits are cancel-safe — a permit dropped by a
             // competing branch is simply reacquired, and no message is lost.
-            (permit, msg) = async {
+            (permit, work) = async {
                 let permit = Arc::clone(&semaphore).acquire_owned().await;
-                let msg = stream.next().await;
-                (permit, msg)
+                let work = inbox.next().await;
+                (permit, work)
             } => {
                 // The semaphore is never closed, and `None` means the stream
                 // ended (graceful shutdown).
-                let (Ok(permit), Some(msg)) = (permit, msg) else {
+                let (Ok(permit), Some(work)) = (permit, work) else {
                     break;
                 };
 
                 let ctx = Arc::clone(&ctx);
                 tasks.spawn(async move {
                     let _slot = permit;
-                    run_and_publish(msg, &ctx).await;
+                    match work {
+                        Work::Live(msg) => run_and_publish(msg, &ctx).await,
+                        Work::Durable(delivery) => run_and_settle(delivery, &ctx).await,
+                    }
                 });
             }
         }
     }
+
+    // Hand back deliveries nobody has started on, so they cost no attempt.
+    drop(inbox);
 
     // Drain in-flight executions (bounded by --timeout each) so their outputs
     // and error events are published before the connection closes.
