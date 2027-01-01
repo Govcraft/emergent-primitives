@@ -68,4 +68,4 @@ expect_used = "deny"
 # Durable subscriptions are not in a published emergent-client yet. Remove this
 # and raise the emergent-client version once 0.19.0 is on crates.io.
 [patch.crates-io]
-emergent-client = { git = "https://github.com/Govcraft/emergent", rev = "74e78ad40a51966e15c277b90dc16fd1dfad3428" }
+emergent-client = { git = "https://github.com/Govcraft/emergent", rev = "8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a" }

@@ -1081,7 +1081,7 @@ checksum = "6ba39bdf557eef05f2c1c2e986cbab6b85329b922e7606e5b63ee4c5037ba77a"
 [[package]]
 name = "emergent-client"
 version = "0.18.0"
-source = "git+https://github.com/Govcraft/emergent?rev=74e78ad40a51966e15c277b90dc16fd1dfad3428#74e78ad40a51966e15c277b90dc16fd1dfad3428"
+source = "git+https://github.com/Govcraft/emergent?rev=8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a#8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a"
 dependencies = [
  "acton-reactive 12.1.0",
  "directories",
