@@ -64,3 +64,8 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+
+# Durable subscriptions are not in a published emergent-client yet. Remove this
+# and raise the emergent-client version once 0.19.0 is on crates.io.
+[patch.crates-io]
+emergent-client = { git = "https://github.com/Govcraft/emergent", rev = "8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a" }

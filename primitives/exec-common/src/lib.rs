@@ -180,6 +180,31 @@ pub enum ExecError {
     StdinFailed { error: String, command: String },
 }
 
+impl std::fmt::Display for ExecError {
+    /// One line for a log or a dead letter, without the command line, which
+    /// can be long and the reader of either already knows.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Failed {
+                exit_code, stderr, ..
+            } => {
+                write!(f, "command exited with {exit_code}")?;
+                match stderr.trim() {
+                    "" => Ok(()),
+                    // The end of stderr is where commands say what went wrong.
+                    stderr => {
+                        let skip = stderr.chars().count().saturating_sub(500);
+                        write!(f, ": {}", stderr.chars().skip(skip).collect::<String>())
+                    }
+                }
+            }
+            Self::Timeout { .. } => write!(f, "command timed out"),
+            Self::SpawnFailed { error, .. } => write!(f, "command did not run: {error}"),
+            Self::StdinFailed { error, .. } => write!(f, "stdin write failed: {error}"),
+        }
+    }
+}
+
 /// Put the command in a new process group of its own.
 ///
 /// A timeout must be able to reclaim everything the command started, not just

@@ -9,7 +9,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bd1c088afc24e009869ae74c817ea51e1be55da3e0deb2500413405a357a7bb8"
 dependencies = [
  "blake3",
- "mti",
+ "mti 1.1.2",
  "serde",
  "serde_json",
 ]
@@ -22,8 +22,34 @@ checksum = "cc04b81922f86bec4b9b4d08adcd999c4a21165f4a79ed70897bf7041bb88d55"
 dependencies = [
  "derive-new",
  "derive_more",
- "mti",
+ "mti 1.1.2",
  "thiserror",
+]
+
+[[package]]
+name = "acton-ern"
+version = "4.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7504659d9667f63bc23c1da8e896239fbe2b8686d9544ad1eb656415e9a3ab99"
+dependencies = [
+ "derive_more",
+ "mti 2.0.0",
+ "serde",
+]
+
+[[package]]
+name = "acton-executor"
+version = "12.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e71705eaefcf67747bffeec2b7cc4540904900635c5b17798a6427409b3d419b"
+dependencies = [
+ "cocorico",
+ "event-listener",
+ "futures-task",
+ "parking_lot",
+ "pin-project-lite",
+ "portable-atomic",
+ "slab",
 ]
 
 [[package]]
@@ -60,6 +86,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "acton-macro"
+version = "12.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fbca9bc716612c7a5f0428ce287318d622868c978d2f0bbf578530db6adc94aa"
+dependencies = [
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "acton-mcp"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -87,15 +123,15 @@ version = "10.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "967a51b7f10b326c8b45fe9adb69f0f9b67b321aa2a8e86a7c2991a52ee9407c"
 dependencies = [
- "acton-ern",
- "acton-macro",
+ "acton-ern 2.0.0",
+ "acton-macro 10.0.0",
  "anyhow",
  "async-trait",
  "dashmap",
  "derive-new",
  "dyn-clone",
  "futures",
- "mti",
+ "mti 1.1.2",
  "parking_lot",
  "rand 0.9.5",
  "rmp-serde",
@@ -108,6 +144,39 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "xdg",
+]
+
+[[package]]
+name = "acton-reactive"
+version = "12.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca777009a2e7c760205c4bd3533feabc8770dbd3b5e868dda2be3a9ee6969cbd"
+dependencies = [
+ "acton-ern 4.0.0",
+ "acton-executor",
+ "acton-macro 12.1.0",
+ "anyhow",
+ "async-io",
+ "async-lock",
+ "async-trait",
+ "dashmap",
+ "dyn-clone",
+ "event-listener",
+ "futures-channel",
+ "futures-util",
+ "inline_dyn",
+ "mti 2.0.0",
+ "nix 0.32.0",
+ "parking_lot",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "static_assertions",
+ "toml 0.8.23",
+ "tracing",
+ "uds",
+ "unix-cred",
  "xdg",
 ]
 
@@ -249,6 +318,35 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tokio",
+]
+
+[[package]]
+name = "async-io"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2e652d45e3db18e801f4895dee115f87caeffee0b3b991606756c2c8a950087"
+dependencies = [
+ "autocfg",
+ "cfg-if",
+ "concurrent-queue",
+ "futures-io",
+ "futures-lite",
+ "parking",
+ "polling",
+ "rustix",
+ "slab",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "async-lock"
+version = "3.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0876700b0d007ad25d5508865a4259c3af9af6d296bf663a0d586d0bc3369f6f"
+dependencies = [
+ "event-listener",
+ "event-listener-strategy",
+ "pin-project-lite",
 ]
 
 [[package]]
@@ -644,10 +742,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c9ea0ac24bc397ab3c98583a3c9ba74fa56b09a4449bbe172b9b1ddb016027a"
 
 [[package]]
+name = "cocorico"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "18417d419b10ac224be147b2c3f04bb04ba1ee3fa3d06a01704432228f0096e3"
+
+[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
+
+[[package]]
+name = "concurrent-queue"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
+dependencies = [
+ "crossbeam-utils",
+]
 
 [[package]]
 name = "const-hex"
@@ -733,6 +846,12 @@ checksum = "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945"
 dependencies = [
  "cfg-if",
 ]
+
+[[package]]
+name = "critical-section"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "790eea4361631c5e7d22598ecd5723ff611904e3344ce8720784c93e3d83d40b"
 
 [[package]]
 name = "crossbeam-channel"
@@ -954,15 +1073,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 
 [[package]]
+name = "elain"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ba39bdf557eef05f2c1c2e986cbab6b85329b922e7606e5b63ee4c5037ba77a"
+
+[[package]]
 name = "emergent-client"
 version = "0.18.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d486a9084985250f2e739178b341b99fc296425a6faf7a706bb6462010bded8b"
+source = "git+https://github.com/Govcraft/emergent?rev=8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a#8a0df12d9c7a7dfc52b48ab9f60618c2b8a7811a"
 dependencies = [
- "acton-reactive",
+ "acton-reactive 12.1.0",
  "directories",
  "futures",
- "mti",
+ "mti 1.1.2",
  "rmp-serde",
  "serde",
  "serde_json",
@@ -1052,6 +1176,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "event-listener"
+version = "5.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2"
+dependencies = [
+ "parking",
+ "pin-project-lite",
+]
+
+[[package]]
+name = "event-listener-strategy"
+version = "0.5.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93"
+dependencies = [
+ "event-listener",
+ "pin-project-lite",
+]
+
+[[package]]
 name = "exec-common"
 version = "0.18.0"
 dependencies = [
@@ -1068,6 +1212,7 @@ dependencies = [
  "clap",
  "emergent-client",
  "exec-common",
+ "rusqlite",
  "serde_json",
  "tokio",
 ]
@@ -1212,6 +1357,16 @@ name = "futures-io"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+
+[[package]]
+name = "futures-lite"
+version = "2.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28aadd44bf60a243dd4f49b467a5ff30fee9e4dbaed326795d433ffa8a561730"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
+]
 
 [[package]]
 name = "futures-macro"
@@ -1365,6 +1520,12 @@ name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+
+[[package]]
+name = "hermit-abi"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "hex"
@@ -1685,6 +1846,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "inline_dyn"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ddb8c6671ebb164828129e1b5b49b16d2e4c8008cdfd0e29a64dfe5d96c2ace6"
+dependencies = [
+ "cfg-if",
+ "elain",
+ "static_assertions",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1925,7 +2097,7 @@ dependencies = [
 name = "keyed-handler"
 version = "0.18.0"
 dependencies = [
- "acton-reactive",
+ "acton-reactive 10.0.0",
  "clap",
  "emergent-client",
  "rusqlite",
@@ -2145,12 +2317,12 @@ dependencies = [
 name = "mcp-server"
 version = "0.18.0"
 dependencies = [
- "acton-reactive",
+ "acton-reactive 10.0.0",
  "chrono",
  "clap",
  "emergent-client",
  "hex",
- "mti",
+ "mti 1.1.2",
  "rmcp",
  "rustix",
  "serde",
@@ -2188,6 +2360,15 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "memoffset"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "488016bfae457b036d996092f6cb448677611ce4449e970ceaf42695203f218a"
+dependencies = [
+ "autocfg",
+]
 
 [[package]]
 name = "miette"
@@ -2245,8 +2426,20 @@ version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e4f6c6e4d1402d11edfb16ead46166411e95a54b0687200b96927fdbba85964"
 dependencies = [
- "typeid_prefix",
- "typeid_suffix",
+ "typeid_prefix 1.2.2",
+ "typeid_suffix 1.3.1",
+]
+
+[[package]]
+name = "mti"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5474ff31d646d6f8f00b23cc3fb2c01f25fc33a7713f581fd4e6a1431d63df84"
+dependencies = [
+ "serde",
+ "tracing",
+ "typeid_prefix 2.0.0",
+ "typeid_suffix 2.0.0",
 ]
 
 [[package]]
@@ -2283,6 +2476,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -2433,6 +2627,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "parking"
+version = "2.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f38d5652c16fde515bb1ecef450ab0f6a219d619a7274976324d5e377f7dceba"
+
+[[package]]
 name = "parking_lot"
 version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2513,10 +2713,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "polling"
+version = "3.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ef68681b8567f8908e84dbaf3e0ca8d6200671d9c4b6b791b6ced20341465bb"
+dependencies = [
+ "cfg-if",
+ "concurrent-queue",
+ "hermit-abi",
+ "pin-project-lite",
+ "rustix",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+dependencies = [
+ "critical-section",
+]
 
 [[package]]
 name = "portable-atomic-util"
@@ -4115,6 +4332,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5af7e4a21dd229dd85762274ac916fcb7faacf86cead285642800df04e5d16a2"
 
 [[package]]
+name = "typeid_prefix"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "48b93a15b0fb33508b30f82393ed5b857d51b18516677526a74235f9eeed763b"
+dependencies = [
+ "serde",
+ "tracing",
+]
+
+[[package]]
 name = "typeid_suffix"
 version = "1.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4124,10 +4351,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "typeid_suffix"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "645ff74ad80e410993a44ecad19d857f1ec1753666d46f6c484aa6deaddc65af"
+dependencies = [
+ "serde",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "uds"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "885c31f06fce836457fe3ef09a59f83fe8db95d270b11cd78f40a4666c4d1661"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "unarray"
@@ -4195,6 +4442,15 @@ name = "unicode-xid"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
+
+[[package]]
+name = "unix-cred"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a51c53b33ea2ab5c62c1d0c4f1cb48d3cf05b4defa22a86627c81ff8baccde1"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "untrusted"
